@@ -1,5 +1,6 @@
 import { readTieBreakRule } from '../match/tie-break.logic';
 import { parseTagsText } from '../roster/player-profile-edit.logic';
+import { normalizeAttributeLabels } from '../roster/player-attributes.catalog';
 import type { PeladaRulesFormValues } from './pelada-rules.model';
 import {
   DEFAULT_PELADA_RULES,
@@ -57,6 +58,7 @@ export function peladaRulesFromApi(dto: PeladaRulesApiDto): PeladaRulesFormValue
     drawUseRating: draw['useRating'] !== false,
     drawUseAttributes: draw['useAttributes'] !== false,
     drawUseStyleTags: draw['useStyleTags'] !== false,
+    drawAttributes: readDrawAttributes(extra['drawAttributes']),
     summaryTemplate:
       typeof extra['summaryTemplate'] === 'string'
         ? (extra['summaryTemplate'] as string)
@@ -114,7 +116,14 @@ export function peladaRulesToPatchBody(
       roundMinutes: values.roundMinutes,
       autoFillQueueOnCapacityIncrease: values.autoFillQueueOnCapacityIncrease,
       waitlistSlots: values.waitlistSlots,
+      drawAttributes: normalizeAttributeLabels(values.drawAttributes ?? []),
       ...(values.tieBreak ? { tieBreak: values.tieBreak } : {}),
     },
   };
+}
+
+/** `extra.drawAttributes` → lista de atributos; ausente/vazio usa o padrão. */
+function readDrawAttributes(raw: unknown): string[] {
+  const list = Array.isArray(raw) ? normalizeAttributeLabels(raw) : [];
+  return list.length ? list : [...DEFAULT_PELADA_RULES.drawAttributes];
 }

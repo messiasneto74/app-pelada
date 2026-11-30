@@ -3,6 +3,7 @@ import type { Player } from '@prisma/client';
 import {
   assertFixedListAllowed,
   canPatchPlayerProfile,
+  mergeAttributesPatchFirst,
   normalizePlayerAttributes,
   resolveIsFixedListForWrite,
   toRosterPlayerDto,
@@ -57,6 +58,31 @@ describe('pelada roster logic (3.7-API)', () => {
     expect(normalizePlayerAttributes({ chute: 8 })).toMatchObject({
       chute: 8,
       tecnica: 5,
+    });
+  });
+
+  it('normalizePlayerAttributes mantém atributos personalizados válidos', () => {
+    const out = normalizePlayerAttributes({
+      drible: 8,
+      'visao-de-jogo': 6,
+      ruim: 42,
+      'Chave Inválida': 7,
+      score: 9,
+    });
+    expect(out).toMatchObject({ drible: 8, 'visao-de-jogo': 6, tecnica: 5 });
+    expect(out).not.toHaveProperty('ruim');
+    expect(out).not.toHaveProperty('Chave Inválida');
+    expect(out).not.toHaveProperty('score');
+  });
+
+  it('atributo novo não é descartado quando o perfil já tem 20 personalizados antigos', () => {
+    const old: Record<string, number> = {};
+    for (let i = 0; i < 20; i++) old[`antigo-${i}`] = 6;
+    const out = normalizePlayerAttributes(mergeAttributesPatchFirst(old, { drible: 9 }));
+    expect(out['drible']).toBe(9);
+    expect(mergeAttributesPatchFirst({ chute: 4, passe: 6 }, { chute: 8 })).toEqual({
+      chute: 8,
+      passe: 6,
     });
   });
 

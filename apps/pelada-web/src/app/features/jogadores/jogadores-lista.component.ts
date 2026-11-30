@@ -6,6 +6,7 @@ import { PeladaContextService } from '../../core/pelada/pelada-context.service';
 import { PeladaOrganizadorContextService } from '../../core/pelada/pelada-organizador-context.service';
 import { PeladaRulesApiService } from '../../core/pelada/pelada-rules-api.service';
 import { PeladaRulesService } from '../../core/pelada/pelada-rules.service';
+import { scoringModeFromFlags } from '../../core/pelada/pelada-rules.model';
 import { PeladaRosterService } from '../../core/roster/pelada-roster.service';
 import {
   normalizeCreatePlayerName,
@@ -99,9 +100,11 @@ import { ScreenHeaderComponent } from '../../ui/screen-header.component';
                       }
                     </span>
                   </span>
-                  <span class="roster-row__rating" aria-label="Nota geral">
-                    {{ formatRosterRating(p.rating) }}
-                  </span>
+                  @if (showRating()) {
+                    <span class="roster-row__rating" aria-label="Nota geral">
+                      {{ formatRosterRating(p.rating) }}
+                    </span>
+                  }
                 </a>
               </li>
             }
@@ -452,6 +455,8 @@ export class JogadoresListaComponent implements OnInit {
   readonly loading = signal(true);
   readonly addHint = signal('');
   readonly showFixedChip = signal(false);
+  /** Nota XOR atributos — na pontuação por atributos a nota não aparece. */
+  readonly showRating = signal(true);
   readonly addModalOpen = signal(false);
   readonly newPlayerName = signal('');
   readonly newPlayerGoalkeeper = signal(false);
@@ -528,7 +533,11 @@ export class JogadoresListaComponent implements OnInit {
   private syncRulesFromApi(peladaId: string, onReady?: () => void): void {
     this.rulesApi.fetchRules(peladaId).subscribe({
       next: (dto) => {
-        this.showFixedChip.set(this.rulesApi.mapFromApi(dto).fixedListOnly);
+        const rules = this.rulesApi.mapFromApi(dto);
+        this.showFixedChip.set(rules.fixedListOnly);
+        this.showRating.set(
+          scoringModeFromFlags(rules.drawUseRating, rules.drawUseAttributes) === 'rating',
+        );
         onReady?.();
       },
       error: () => {

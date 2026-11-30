@@ -8,7 +8,6 @@ import {
 } from '@nestjs/common';
 import type {
   AttendanceStatus,
-  GoalkeeperMode,
   Match,
   PeladaRules,
   Player,
@@ -27,9 +26,14 @@ import type { PostMatchDrawDto } from '../domain/dto/post-match-draw.dto';
 import type { PatchDrawSwapDto } from '../domain/dto/patch-draw-swap.dto';
 import { MeService } from '../me/me.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { mapGoalkeeperMode, parseDrawWeights } from './match-draw-map.logic';
+import {
+  computeAttributeScore,
+  drawAttributeKeys,
+  mapGoalkeeperMode,
+  parseDrawWeights,
+} from './match-draw-map.logic';
 import { mergeEffectiveMatchRules } from './match-rules.merge';
-import type { MatchRulesOverrideJson } from './match-rules.merge';
+import type { EffectiveMatchRules, MatchRulesOverrideJson } from './match-rules.merge';
 
 /** Fila de espera não entra no sorteio — só quem está CONFIRMED tem vaga na partida. */
 const DRAWABLE: AttendanceStatus[] = ['CONFIRMED'];
@@ -103,7 +107,7 @@ export class MatchDrawService {
       where: { id: { in: allIds } },
     });
     const corePlayers = players.map((p) =>
-      this.playerToDrawInput(p, effective.goalkeeperMode),
+      this.playerToDrawInput(p, effective),
     );
     const teamPlayerIds = [...draw.teams]
       .sort((a, b) => a.sortOrder - b.sortOrder)
@@ -235,7 +239,7 @@ export class MatchDrawService {
       where: { id: { in: [...playerIds] } },
     });
     const corePlayers = players.map((p) =>
-      this.playerToDrawInput(p, effective.goalkeeperMode),
+      this.playerToDrawInput(p, effective),
     );
 
     const slots = draw.teams.map((t) => ({
@@ -314,18 +318,14 @@ export class MatchDrawService {
    */
   private playerToDrawInput(
     player: Player,
-    goalkeeperMode: GoalkeeperMode,
+    effective: EffectiveMatchRules,
   ): DrawPlayerInput {
+    const goalkeeperMode = effective.goalkeeperMode;
     const attrs =
       player.attributes && typeof player.attributes === 'object' && !Array.isArray(player.attributes)
         ? (player.attributes as Record<string, unknown>)
         : {};
-    const attrScore =
-      typeof attrs.score === 'number'
-        ? Math.max(0, Math.min(10, attrs.score))
-        : typeof attrs.attributeScore === 'number'
-          ? Math.max(0, Math.min(10, attrs.attributeScore))
-          : undefined;
+    const attrScore = computeAttributeScore(attrs, drawAttributeKeys(effective.extra));
     const isGoalkeeper =
       goalkeeperMode === 'ROTATING' ? false : player.isGoalkeeper;
 
@@ -353,7 +353,7 @@ export class MatchDrawService {
         : 'BALANCED');
 
     const corePlayers = players.map((p) =>
-      this.playerToDrawInput(p, effective.goalkeeperMode),
+      this.playerToDrawInput(p, effective),
     );
 
     return {
