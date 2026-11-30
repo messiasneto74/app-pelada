@@ -11,10 +11,27 @@ export type ScoringMode = 'rating' | 'attributes';
 
 export type FixedGkRotation = 'RESULT' | 'SIDE' | 'MANUAL_ONLY';
 
+/** Issue #263 — quem não pagou: trava (não entra na lista nem joga) ou só cobra. */
+export type UnpaidPolicy = 'BLOCK' | 'CHARGE';
+
+export const UNPAID_POLICY_OPTIONS: ReadonlyArray<{ value: UnpaidPolicy; label: string; hint: string }> = [
+  {
+    value: 'CHARGE',
+    label: 'Só cobra',
+    hint: 'Joga normal; a cobrança fica em aberto no Caixa até pagar.',
+  },
+  {
+    value: 'BLOCK',
+    label: 'Trava',
+    hint: 'Com cobrança em aberto não entra na lista nem no sorteio até o adm confirmar o pagamento.',
+  },
+];
+
 /** Issue #234 — como a presença é marcada (padrão das partidas novas). */
 export type PresenceModeRule = 'ORGANIZER_CLOSES' | 'SELF_CONFIRM' | 'NAME_LIST';
 
 export type PeladaRulesFormValues = {
+  unpaidPolicy: UnpaidPolicy;
   presenceMode: PresenceModeRule;
   /** Issue #234 — vagas na lista de espera (0 = sem limite). */
   waitlistSlots: number;
@@ -49,6 +66,7 @@ export type PeladaRulesFormValues = {
 };
 
 export const DEFAULT_PELADA_RULES: PeladaRulesFormValues = {
+  unpaidPolicy: 'CHARGE',
   presenceMode: 'ORGANIZER_CLOSES',
   waitlistSlots: 0,
   tieBreak: null,

@@ -25,6 +25,8 @@ export type MatchAttendanceListApiDto = {
     isGuest: boolean;
     /** Issue #234 — ordem de chegada na lista numerada. */
     statusChangedAt?: string;
+    /** Issue #263 — com "Trava" nas Regras: tem cobrança em aberto. */
+    openCharge?: boolean;
   }[];
 };
 
