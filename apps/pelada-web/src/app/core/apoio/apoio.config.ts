@@ -37,6 +37,6 @@ export const APOIO_PIX_CONFIG = new InjectionToken<ApoioPixConfig | null>('APOIO
   factory: () => apoioPixConfig(),
 });
 
-/** Sem Pix configurado (ou no app nativo), `/apoie` volta para o perfil. */
+/** Sem Pix configurado (ou no app nativo), `/apoie` volta para o início. */
 export const apoioDisponivelGuard: CanActivateFn = () =>
-  inject(APOIO_PIX_CONFIG) ? true : inject(Router).createUrlTree(['/perfil']);
+  inject(APOIO_PIX_CONFIG) ? true : inject(Router).createUrlTree(['/inicio']);

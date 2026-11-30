@@ -45,10 +45,10 @@ describe('apoioDisponivelGuard', () => {
     expect(run({ key: 'k', name: 'n', city: 'c' })).toBeTrue();
   });
 
-  it('sem Pix, redireciona para o perfil', () => {
+  it('sem Pix, redireciona para o início', () => {
     const result = run(null);
     expect(result instanceof UrlTree).toBeTrue();
-    expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/perfil');
+    expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/inicio');
   });
 });
 

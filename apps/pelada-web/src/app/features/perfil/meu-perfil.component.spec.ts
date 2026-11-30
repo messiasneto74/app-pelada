@@ -2,7 +2,6 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
-import { APOIO_PIX_CONFIG } from '../../core/apoio/apoio.config';
 import { MeProfileApiService } from '../../core/me/me-profile-api.service';
 import { PeladaContextService } from '../../core/pelada/pelada-context.service';
 import { PeladaSwitchService } from '../../core/pelada/pelada-switch.service';
@@ -59,7 +58,6 @@ describe('MeuPerfilComponent (#224/#225/#226)', () => {
         { provide: AuthService, useValue: auth },
         { provide: PeladaSwitchService, useValue: switcher },
         { provide: MeProfileApiService, useValue: api },
-        { provide: APOIO_PIX_CONFIG, useValue: null },
         {
           provide: PeladaContextService,
           useValue: {
@@ -78,30 +76,6 @@ describe('MeuPerfilComponent (#224/#225/#226)', () => {
     expect(text()).toContain('eu@pelada.local');
     expect(fixture.componentInstance.name).toBe('Eu Mesmo');
     expect(fixture.componentInstance.phone).toBe('11999990000');
-  });
-
-  it('sem Pix de apoio configurado, não mostra o card "Apoie o Resenha"', () => {
-    expect(text()).not.toContain('Apoie o Resenha');
-  });
-
-  it('com Pix de apoio configurado, mostra o card com link para /apoie', async () => {
-    TestBed.resetTestingModule();
-    await TestBed.configureTestingModule({
-      imports: [MeuPerfilComponent],
-      providers: [
-        provideRouter([]),
-        { provide: AuthService, useValue: auth },
-        { provide: PeladaSwitchService, useValue: switcher },
-        { provide: MeProfileApiService, useValue: api },
-        { provide: APOIO_PIX_CONFIG, useValue: { key: 'k', name: 'n', city: 'c' } },
-        { provide: PeladaContextService, useValue: { getActivePelada: () => null, clearActivePelada: clearActive } },
-      ],
-    }).compileComponents();
-    fixture = TestBed.createComponent(MeuPerfilComponent);
-    await settle();
-    expect(text()).toContain('Apoie o Resenha');
-    const link = fixture.nativeElement.querySelector('a[href="/apoie"]') as HTMLAnchorElement | null;
-    expect(link?.textContent?.trim()).toBe('Quero apoiar');
   });
 
   it('"Sair da conta" faz logout (#224)', () => {

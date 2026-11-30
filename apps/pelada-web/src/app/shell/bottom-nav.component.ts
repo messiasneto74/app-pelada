@@ -1,4 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
+import { APOIO_PIX_CONFIG } from '../core/apoio/apoio.config';
 import { PeladaContextService } from '../core/pelada/pelada-context.service';
 import { PeladaOrganizadorContextService } from '../core/pelada/pelada-organizador-context.service';
 import { Router, RouterLink } from '@angular/router';
@@ -83,6 +84,9 @@ interface NavItem {
       .pelada-bottom-nav__icon[data-icon='jogadores'] {
         mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cpath d='M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm-7 9a7 7 0 0 1 14 0Z'/%3E%3C/svg%3E");
       }
+      .pelada-bottom-nav__icon[data-icon='apoie'] {
+        mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cpath d='M12 21s-7.5-4.6-9.3-9.2C1.5 8.6 3.6 5 7 5c2 0 3.3 1.1 5 3 1.7-1.9 3-3 5-3 3.4 0 5.5 3.6 4.3 6.8C19.5 16.4 12 21 12 21Z'/%3E%3C/svg%3E");
+      }
       .pelada-bottom-nav__icon[data-icon='caixa'] {
         mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cpath d='M4 7h16v12H4Zm2-4h12l2 4H4Z'/%3E%3C/svg%3E");
       }
@@ -97,16 +101,21 @@ export class BottomNavComponent {
     { id: 'partida', label: 'Partida', link: '/partida' },
     { id: 'jogadores', label: 'Jogadores', link: '/jogadores' },
     { id: 'caixa', label: 'Caixa', link: '/caixa' },
+    { id: 'apoie', label: 'Apoiar', link: '/apoie' },
   ];
 
   private readonly peladaContext = inject(PeladaContextService);
   private readonly orgContext = inject(PeladaOrganizadorContextService);
+  /** "Apoiar" (Pix voluntário) só na web/PWA com chave configurada — ver core/apoio. */
+  private readonly apoioDisponivel = inject(APOIO_PIX_CONFIG) !== null;
 
   /** Issue #232 — a aba Caixa só aparece pro adm. */
   readonly visibleItems = computed(() => {
     const pelada = this.peladaContext.activePelada();
     const isAdm = pelada ? this.orgContext.isOrganizador(pelada.id) : false;
-    return this.items.filter((i) => i.id !== 'caixa' || isAdm);
+    return this.items.filter(
+      (i) => (i.id !== 'caixa' || isAdm) && (i.id !== 'apoie' || this.apoioDisponivel),
+    );
   });
 
   isActive(tab: BottomNavTabId): boolean {

@@ -1,8 +1,7 @@
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { AuthService, type MeProfile } from '../../auth/auth.service';
-import { APOIO_PIX_CONFIG } from '../../core/apoio/apoio.config';
 import { apiMessage, MeProfileApiService } from '../../core/me/me-profile-api.service';
 import type { MyPeladaSummary } from '../../core/pelada/active-pelada.model';
 import { PeladaContextService } from '../../core/pelada/pelada-context.service';
@@ -24,7 +23,6 @@ import { phoneValidationMessage } from '../entrar/completar/completar.component'
   standalone: true,
   imports: [
     FormsModule,
-    RouterLink,
     ScreenHeaderComponent,
     PeladaCardComponent,
     PeladaButtonComponent,
@@ -132,14 +130,6 @@ import { phoneValidationMessage } from '../entrar/completar/completar.component'
         }
       </pelada-card>
 
-      <!-- Apoio voluntário via Pix: só web/PWA e só com chave configurada (core/apoio). -->
-      @if (apoioDisponivel) {
-        <pelada-card title="Apoie o Resenha">
-          <p class="pelada-muted apoio-lead">O app é gratuito. Se ele ajuda a sua pelada, colabore com qualquer valor via Pix.</p>
-          <a routerLink="/apoie" peladaButton variant="secondary" [peladaButtonBlock]="true">Quero apoiar</a>
-        </pelada-card>
-      }
-
       <button type="button" peladaButton variant="secondary" [peladaButtonBlock]="true" class="logout-btn" (click)="logout()">
         Sair da conta
       </button>
@@ -174,9 +164,6 @@ import { phoneValidationMessage } from '../entrar/completar/completar.component'
   `,
   styles: [
     `
-      .apoio-lead {
-        margin: 0 0 var(--pelada-space-3);
-      }
       .me-line {
         display: flex;
         justify-content: space-between;
@@ -299,7 +286,6 @@ export class MeuPerfilComponent implements OnInit {
   readonly leaveTarget = signal<MyPeladaSummary | null>(null);
   private readonly messages = signal<Record<string, { ok: boolean; text: string }>>({});
   readonly roleLabel = peladaRoleLabel;
-  readonly apoioDisponivel = inject(APOIO_PIX_CONFIG) !== null;
 
   name = '';
   phone = '';
