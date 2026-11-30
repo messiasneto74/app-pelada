@@ -55,9 +55,16 @@ export function nextQueuePosition(rows: AttendanceRowInput[]): number {
   return Math.max(...positions) + 1;
 }
 
-export function pickNextQueuedPlayerId(rows: AttendanceRowInput[]): string | null {
+/**
+ * `skip` — Issue #263: jogadores travados (cobrança em aberto com "Trava" nas
+ * Regras) continuam na fila mas não sobem; sobe o próximo.
+ */
+export function pickNextQueuedPlayerId(
+  rows: AttendanceRowInput[],
+  skip: ReadonlySet<string> = new Set(),
+): string | null {
   const queued = rows
-    .filter((r) => r.status === 'QUEUE')
+    .filter((r) => r.status === 'QUEUE' && !skip.has(r.playerId))
     .sort((a, b) => {
       if (a.isFixedList !== b.isFixedList) {
         return Number(b.isFixedList) - Number(a.isFixedList);
@@ -77,6 +84,7 @@ export function applyAttendanceStatusChange(
   playerId: string,
   requested: AttendanceStatus,
   capacity: number,
+  skip: ReadonlySet<string> = new Set(),
 ): AttendanceRowInput[] {
   const target = rows.find((r) => r.playerId === playerId);
   if (!target) {
@@ -138,13 +146,14 @@ export function applyAttendanceStatusChange(
   });
 
   if (wasConfirmed && next !== 'CONFIRMED') {
-    const promoteId = pickNextQueuedPlayerId(updated);
+    const promoteId = pickNextQueuedPlayerId(updated, skip);
     if (promoteId && countConfirmed(updated) < capacity) {
       updated = applyAttendanceStatusChange(
         updated,
         promoteId,
         'CONFIRMED',
         capacity,
+        skip,
       );
     }
   }
@@ -188,14 +197,15 @@ export function attendanceCounts(rows: AttendanceRowInput[]): {
 export function fillFreeSpotsFromQueue(
   rows: AttendanceRowInput[],
   capacity: number,
+  skip: ReadonlySet<string> = new Set(),
 ): AttendanceRowInput[] {
   let current = rows;
   while (countConfirmed(current) < capacity) {
-    const next = pickNextQueuedPlayerId(current);
+    const next = pickNextQueuedPlayerId(current, skip);
     if (!next) {
       break;
     }
-    current = applyAttendanceStatusChange(current, next, 'CONFIRMED', capacity);
+    current = applyAttendanceStatusChange(current, next, 'CONFIRMED', capacity, skip);
   }
   return current;
 }

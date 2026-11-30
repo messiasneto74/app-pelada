@@ -135,6 +135,59 @@ if (runHarness) {
       );
     });
 
+    it('Trava: quem ganhou cobrança enquanto estava na fila não sobe sozinho; sobe o próximo', async () => {
+      const { pelada, base, devedor, outro, outro2, charge, orgToken } = await seed('BLOCK');
+      const outro3 = await createPlayer(prisma, { peladaId: pelada.id, displayName: 'Outro3' });
+      // pagou a anterior: entra na fila depois dos 2 confirmados (capacidade 2)
+      await prisma.paymentLedger.update({ where: { id: charge.id }, data: { status: 'PAID', paidAt: new Date() } });
+      for (const id of [outro.id, outro2.id, devedor.id, outro3.id]) {
+        await request(app.getHttpServer())
+          .patch(`${base}/attendance/${id}`)
+          .set('Authorization', `Bearer ${orgToken}`)
+          .send({ status: 'CONFIRMED' })
+          .expect(200);
+      }
+      const status = async (id: string) =>
+        (await prisma.matchAttendance.findFirstOrThrow({ where: { matchId: (await prisma.match.findFirstOrThrow({ where: { id: base.split('/').pop()! } })).id, playerId: id } })).status;
+      expect(await status(devedor.id)).toBe('QUEUE');
+      // ganhou uma cobrança nova (em aberto) estando na fila
+      await prisma.paymentLedger.create({ data: { peladaId: pelada.id, playerId: devedor.id, amountCents: 1000, status: 'PENDING' } });
+      // alguém desiste: quem sobe é o Outro3, não o devedor
+      await request(app.getHttpServer())
+        .patch(`${base}/attendance/${outro.id}`)
+        .set('Authorization', `Bearer ${orgToken}`)
+        .send({ status: 'DECLINED' })
+        .expect(200);
+      expect(await status(devedor.id)).toBe('QUEUE');
+      expect(await status(outro3.id)).toBe('CONFIRMED');
+    });
+
+    it('Trava: aumentar as vagas (puxar a fila) também pula quem não pagou', async () => {
+      const { pelada, match, base, devedor, outro, outro2, charge, orgToken } = await seed('BLOCK');
+      await prisma.peladaRules.update({
+        where: { peladaId: pelada.id },
+        data: { extra: { unpaidPolicy: 'BLOCK', autoFillQueueOnCapacityIncrease: true } },
+      });
+      await prisma.paymentLedger.update({ where: { id: charge.id }, data: { status: 'PAID', paidAt: new Date() } });
+      for (const id of [outro.id, outro2.id, devedor.id]) {
+        await request(app.getHttpServer())
+          .patch(`${base}/attendance/${id}`)
+          .set('Authorization', `Bearer ${orgToken}`)
+          .send({ status: 'CONFIRMED' })
+          .expect(200);
+      }
+      await prisma.paymentLedger.create({ data: { peladaId: pelada.id, playerId: devedor.id, amountCents: 1000, status: 'PENDING' } });
+      await request(app.getHttpServer())
+        .patch(`${base}/rules-override`)
+        .set('Authorization', `Bearer ${orgToken}`)
+        .send({ teamCount: 3 })
+        .expect((r) => {
+          if (r.status !== 200) throw new Error(`${r.status} ${JSON.stringify(r.body)}`);
+        });
+      const row = await prisma.matchAttendance.findFirstOrThrow({ where: { matchId: match.id, playerId: devedor.id } });
+      expect(row.status).toBe('QUEUE');
+    });
+
     it('cobrança desta própria partida não trava', async () => {
       const { pelada, match, base, charge, jogToken } = await seed('BLOCK');
       await prisma.paymentLedger.update({ where: { id: charge.id }, data: { matchId: match.id } });

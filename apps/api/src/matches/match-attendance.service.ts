@@ -308,8 +308,24 @@ export class MatchAttendanceService {
       }
       const capacity = computeMatchCapacity(effective);
       const rows = await this.loadRowInputs(tx, matchId, effective.fixedListOnly);
-      await this.persistRowInputs(tx, matchId, rows, fillFreeSpotsFromQueue(rows, capacity));
+      const blocked = await this.blockedInQueue(tx, match.peladaId, matchId, rows, effective.extra);
+      await this.persistRowInputs(tx, matchId, rows, fillFreeSpotsFromQueue(rows, capacity, blocked));
     });
+  }
+
+  /** Issue #263 — com "Trava", jogadores da fila com cobrança em aberto (não sobem). */
+  private async blockedInQueue(
+    tx: Prisma.TransactionClient,
+    peladaId: string,
+    matchId: string,
+    rows: AttendanceRowInput[],
+    extra: unknown,
+  ): Promise<Set<string>> {
+    if (readUnpaidPolicy(extra) !== 'BLOCK') {
+      return new Set();
+    }
+    const queued = rows.filter((r) => r.status === 'QUEUE').map((r) => r.playerId);
+    return playersWithOpenCharge(tx, peladaId, matchId, queued);
   }
 
   private async applyStatusForPlayer(
@@ -348,11 +364,14 @@ export class MatchAttendanceService {
           throw new ConflictException(openChargeMessage(player.displayName));
         }
       }
+      // Issue #263 — quem está na fila com cobrança em aberto não sobe sozinho.
+      const blocked = await this.blockedInQueue(tx, match.peladaId, matchId, rows, effective.extra);
       const nextRows = applyAttendanceStatusChange(
         rows,
         playerId,
         requested,
         capacity,
+        blocked,
       );
       // Issue #234 — a lista de espera tem o tamanho que o adm escolheu.
       const waitlist = readWaitlistSlots(effective.extra);
