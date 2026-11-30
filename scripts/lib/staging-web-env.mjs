@@ -17,7 +17,13 @@ export function resolveStagingWebEnvFromProcess(env = process.env) {
   if (missing.length > 0) {
     throw new Error(`Variáveis obrigatórias ausentes: ${missing.join(', ')}`);
   }
-  return { apiUrl, keycloakUrl, realm, clientId, production: true };
+  // Apoio voluntário via Pix (opcional): sem as três variáveis, a tela "Apoie o Resenha" fica escondida.
+  const apoio = {
+    pixKey: (env.PELADA_APOIO_PIX_KEY ?? '').trim(),
+    pixName: (env.PELADA_APOIO_PIX_NAME ?? '').trim(),
+    pixCity: (env.PELADA_APOIO_PIX_CITY ?? '').trim(),
+  };
+  return { apiUrl, keycloakUrl, realm, clientId, apoio, production: true };
 }
 
 export function buildStagingWebEnvironmentSource(opts) {
@@ -25,6 +31,8 @@ export function buildStagingWebEnvironmentSource(opts) {
   const keycloakUrl = opts.keycloakUrl.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
   const realm = opts.realm.replace(/'/g, "\\'");
   const clientId = opts.clientId.replace(/'/g, "\\'");
+  const esc = (v) => String(v ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  const apoio = opts.apoio ?? {};
   return `/** Gerado por scripts/prepare-staging-web-env.mjs — não editar. */
 export const environment = {
   production: ${Boolean(opts.production)},
@@ -33,6 +41,11 @@ export const environment = {
     url: '${keycloakUrl}',
     realm: '${realm}',
     clientId: '${clientId}',
+  },
+  apoio: {
+    pixKey: '${esc(apoio.pixKey)}',
+    pixName: '${esc(apoio.pixName)}',
+    pixCity: '${esc(apoio.pixCity)}',
   },
 };
 `;

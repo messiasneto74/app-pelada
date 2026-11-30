@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './auth/auth.guard';
+import { apoioDisponivelGuard } from './core/apoio/apoio.config';
 import { phoneRequiredGuard } from './auth/phone-required.guard';
 import { peladaOnboardingGuard } from './core/pelada/pelada-onboarding.guard';
 import { presenceListClosedGuard } from './core/presence/presence-list-closed.guard';
@@ -259,6 +260,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/perfil/meu-perfil.component').then((m) => m.MeuPerfilComponent),
         data: { title: 'Meu perfil', eyebrow: 'Conta' },
+      },
+      {
+        path: 'apoie',
+        canActivate: [apoioDisponivelGuard],
+        loadComponent: () =>
+          import('./features/apoio/apoie.component').then((m) => m.ApoieComponent),
+        data: { title: 'Apoie o Resenha', eyebrow: 'Apoio' },
       },
       { path: '', pathMatch: 'full', redirectTo: 'inicio' },
     ],
