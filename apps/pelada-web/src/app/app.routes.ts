@@ -81,6 +81,20 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'avaliacao-atributos/regras',
+        loadComponent: () =>
+          import('./features/dev/avaliacao-atributos-preview.component').then(
+            (m) => m.AvaliacaoAtributosRegrasPreviewComponent,
+          ),
+      },
+      {
+        path: 'avaliacao-atributos/perfil',
+        loadComponent: () =>
+          import('./features/dev/avaliacao-atributos-preview.component').then(
+            (m) => m.AvaliacaoAtributosPerfilPreviewComponent,
+          ),
+      },
+      {
         path: 'jogador-perfil-edit',
         loadComponent: () =>
           import('./features/dev/jogador-perfil-edit-preview.component').then(
