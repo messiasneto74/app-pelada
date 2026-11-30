@@ -22,7 +22,6 @@ import { PeladaRulesApiService } from '../../core/pelada/pelada-rules-api.servic
 import { STYLE_TAG_CATALOG_NAMES } from '../../core/roster/player-profile-tag-suggestions.logic';
 import {
   MAX_ATTRIBUTE_LABEL_LENGTH,
-  MAX_ATTRIBUTES,
   hasAttributeLabel,
   remainingAttributeSuggestions,
   toggleAttributeLabel,
@@ -276,7 +275,7 @@ import { ScreenHeaderComponent } from '../../ui/screen-header.component';
         </p>
         @if (scoringSegment() === 'attributes') {
           <div class="attr-config" data-testid="draw-attributes">
-            <p class="attr-config__title">Atributos avaliados ({{ values().drawAttributes.length }}/{{ maxAttributes }})</p>
+            <p class="attr-config__title">Atributos avaliados ({{ values().drawAttributes.length }})</p>
             <div class="attr-chips">
               @for (label of values().drawAttributes; track label) {
                 <button
@@ -298,7 +297,6 @@ import { ScreenHeaderComponent } from '../../ui/screen-header.component';
                   <button
                     type="button"
                     class="attr-chip"
-                    [disabled]="values().drawAttributes.length >= maxAttributes"
                     (click)="toggleDrawAttribute(label)"
                   >
                     + {{ label }}
@@ -321,7 +319,7 @@ import { ScreenHeaderComponent } from '../../ui/screen-header.component';
                 type="button"
                 peladaButton
                 variant="secondary"
-                [disabled]="!customAttribute().trim() || values().drawAttributes.length >= maxAttributes"
+                [disabled]="!customAttribute().trim()"
                 (click)="addCustomAttribute()"
               >
                 Adicionar
@@ -638,7 +636,6 @@ export class RegrasPeladaComponent implements OnInit {
     this.values.update((v) => ({ ...v, fixedGkRotation }));
   }
 
-  readonly maxAttributes = MAX_ATTRIBUTES;
   readonly maxAttributeLabelLength = MAX_ATTRIBUTE_LABEL_LENGTH;
   readonly customAttribute = signal('');
   readonly attributeSuggestions = computed(() =>

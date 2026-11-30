@@ -2,7 +2,6 @@
 
 import {
   DEFAULT_ATTRIBUTE_LABELS,
-  MAX_ATTRIBUTES,
   normalizeAttributeLabels,
 } from '../roster/player-attributes.catalog';
 
@@ -156,9 +155,6 @@ export function validatePeladaRulesForm(values: PeladaRulesFormValues): string |
     const attrs = normalizeAttributeLabels(values.drawAttributes ?? []);
     if (attrs.length === 0) {
       return 'Escolha pelo menos um atributo para avaliar os jogadores.';
-    }
-    if ((values.drawAttributes ?? []).length > MAX_ATTRIBUTES) {
-      return `Atributos: no máximo ${MAX_ATTRIBUTES}.`;
     }
   }
   return null;

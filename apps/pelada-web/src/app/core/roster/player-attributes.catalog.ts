@@ -29,7 +29,6 @@ export const SUGGESTED_ATTRIBUTE_LABELS: readonly string[] = [
   'Raça',
 ];
 
-export const MAX_ATTRIBUTES = 10;
 /** Chaves usadas pela API para pontuação legada — não podem virar atributo. */
 const RESERVED_ATTRIBUTE_KEYS = new Set(['score', 'attributescore', 'attribute-score']);
 export const MAX_ATTRIBUTE_LABEL_LENGTH = 24;
@@ -45,7 +44,7 @@ export function attributeKey(label: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-/** Limpa, remove duplicados (pela chave) e corta no máximo. */
+/** Limpa e remove duplicados (pela chave). Sem limite de quantidade. */
 export function normalizeAttributeLabels(labels: readonly unknown[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -56,7 +55,6 @@ export function normalizeAttributeLabels(labels: readonly unknown[]): string[] {
     if (!key || key.length > 40 || seen.has(key) || RESERVED_ATTRIBUTE_KEYS.has(key)) continue;
     seen.add(key);
     out.push(label);
-    if (out.length >= MAX_ATTRIBUTES) break;
   }
   return out;
 }
@@ -73,7 +71,7 @@ export function hasAttributeLabel(labels: readonly string[], label: string): boo
   return labels.some((l) => attributeKey(l) === key);
 }
 
-/** Liga/desliga um atributo na lista (respeitando o máximo). */
+/** Liga/desliga um atributo na lista. */
 export function toggleAttributeLabel(labels: readonly string[], label: string): string[] {
   if (hasAttributeLabel(labels, label)) {
     const key = attributeKey(label);

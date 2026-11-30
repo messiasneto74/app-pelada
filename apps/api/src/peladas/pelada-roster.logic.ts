@@ -34,8 +34,6 @@ export const PLAYER_ATTRIBUTE_KEYS = [
   'velocidade',
 ] as const;
 
-const MAX_CUSTOM_ATTRIBUTES = 20;
-
 export type PlayerAttributeKey = (typeof PLAYER_ATTRIBUTE_KEYS)[number];
 
 /**
@@ -55,22 +53,19 @@ export function normalizePlayerAttributes(
     out[key] =
       typeof v === 'number' && v >= 1 && v <= 10 ? Math.round(v) : 5;
   }
-  let custom = 0;
   for (const [key, v] of Object.entries(source)) {
     if (key in out || key === 'score' || key === 'attributeScore') continue;
-    if (custom >= MAX_CUSTOM_ATTRIBUTES || !/^[a-z0-9-]{1,40}$/.test(key)) continue;
+    if (!/^[a-z0-9-]{1,40}$/.test(key)) continue;
     if (typeof v === 'number' && v >= 1 && v <= 10) {
       out[key] = Math.round(v);
-      custom++;
     }
   }
   return out;
 }
 
 /**
- * Atributos enviados no PATCH vêm primeiro: o limite de atributos
- * personalizados nunca descarta uma avaliação nova por causa de chaves
- * antigas (de configurações anteriores da pelada).
+ * Atributos enviados no PATCH vêm primeiro (prevalecem sobre os antigos);
+ * chaves antigas de configurações anteriores da pelada são mantidas.
  */
 export function mergeAttributesPatchFirst(
   existing: unknown,
