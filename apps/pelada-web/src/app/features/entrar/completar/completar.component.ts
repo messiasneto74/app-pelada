@@ -107,10 +107,17 @@ export class CompletarComponent {
       await this.auth.patchMe(this.phone.trim());
       await this.auth.continueAfterLogin();
     } catch (err) {
+      const apiMsg =
+        err instanceof HttpErrorResponse && typeof err.error?.message === 'string'
+          ? (err.error.message as string)
+          : null;
       this.error.set(
-        err instanceof HttpErrorResponse && err.status === 400
-          ? 'Telefone inválido. Use só números, com DDD (ex.: 11 99999-0000).'
-          : 'Não foi possível salvar agora. Confira sua internet e tente de novo.',
+        // Issue #235 — telefone de outra conta: mostra o motivo.
+        err instanceof HttpErrorResponse && err.status === 409 && apiMsg
+          ? apiMsg
+          : err instanceof HttpErrorResponse && err.status === 400
+            ? 'Telefone inválido. Use só números, com DDD (ex.: 11 99999-0000).'
+            : 'Não foi possível salvar agora. Confira sua internet e tente de novo.',
       );
     } finally {
       this.saving.set(false);

@@ -19,11 +19,21 @@ export class MeProfileService {
     private readonly photos: PhotoStorageService,
   ) {}
 
-  async updateName(auth: AuthUserPayload, rawName: string): Promise<void> {
+  /**
+   * Issue #235 — valida o nome antes de gravar qualquer coisa do PATCH /me
+   * (o telefone é gravado antes do nome; nome inválido não pode deixar o
+   * telefone gravado num pedido recusado).
+   */
+  normalizeName(rawName: string): string {
     const name = rawName.trim().replace(/\s+/g, ' ');
     if (name.length < 3) {
       throw new BadRequestException('Informe nome e sobrenome');
     }
+    return name;
+  }
+
+  async updateName(auth: AuthUserPayload, rawName: string): Promise<void> {
+    const name = this.normalizeName(rawName);
     const user = await this.me.getOrCreateUser(auth);
     await this.keycloak.updateUserName(auth.sub, name);
     await this.prisma.$transaction([

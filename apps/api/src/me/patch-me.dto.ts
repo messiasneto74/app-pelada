@@ -8,7 +8,7 @@ export class PatchMeDto {
   @Matches(/^[0-9+()\-\s]+$/, {
     message: 'phone must contain only digits and + ( ) - spaces',
   })
-  phone?: string;
+  phone?: string | null;
 
   /** Issue #226 — nome da conta (mesma regra do cadastro). */
   @IsOptional()

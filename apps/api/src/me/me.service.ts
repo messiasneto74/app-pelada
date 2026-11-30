@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import type { User } from '@prisma/client';
 import type { AuthUserPayload } from '../auth/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
@@ -53,13 +53,57 @@ export class MeService {
       await this.getOrCreateUser(auth);
     }
 
-    const user = await this.prisma.user.update({
-      where: { keycloakSub: auth.sub },
-      data: {
-        ...(dto.phone !== undefined ? { phone: dto.phone } : {}),
-      },
+    if (dto.phone === undefined) {
+      const user = await this.prisma.user.findUniqueOrThrow({ where: { keycloakSub: auth.sub } });
+      return this.toResponse(user, auth);
+    }
+    // Tirar o telefone (null/vazio) continua permitido, sem checagem (achado do Codex).
+    if (dto.phone === null || normalizePhone(dto.phone) === '') {
+      const user = await this.prisma.user.update({
+        where: { keycloakSub: auth.sub },
+        data: { phone: null },
+      });
+      return this.toResponse(user, auth);
+    }
+    const phone = dto.phone;
+    // Issue #235 — telefone único: checagem e gravação na mesma transação, com
+    // trava pelo número (dois cadastros ao mesmo tempo não passam os dois).
+    const user = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`phone:${normalizePhone(phone)}`}))`;
+      await this.assertPhoneAvailable(auth, phone, tx);
+      return tx.user.update({
+        where: { keycloakSub: auth.sub },
+        data: { phone },
+      });
     });
     return this.toResponse(user, auth);
+  }
+
+  /**
+   * Issue #235 — um telefone só pode estar em uma conta. Compara só os dígitos
+   * ("(11) 99999-0000" = "11999990000"). Manter o próprio número sempre pode.
+   */
+  async assertPhoneAvailable(
+    auth: AuthUserPayload,
+    phone: string | null,
+    db: Pick<PrismaService, '$queryRaw' | 'user'> = this.prisma,
+  ): Promise<void> {
+    const digits = phone == null ? '' : normalizePhone(phone);
+    if (!digits) {
+      return;
+    }
+    const me = await db.user.findUnique({ where: { keycloakSub: auth.sub } });
+    if (me?.phone && normalizePhone(me.phone) === digits) {
+      return;
+    }
+    const taken = await db.$queryRaw<Array<{ id: string }>>`
+      SELECT id FROM users
+      WHERE regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g') = ${digits}
+        AND keycloak_sub <> ${auth.sub}
+      LIMIT 1`;
+    if (taken.length > 0) {
+      throw new ConflictException(PHONE_TAKEN_MESSAGE);
+    }
   }
 
   /**
@@ -97,3 +141,11 @@ export class MeService {
     };
   }
 }
+
+/** Issue #235 — só os dígitos do telefone (pra comparar números iguais escritos diferente). */
+export function normalizePhone(phone: string): string {
+  return phone.replace(/\D/g, '');
+}
+
+export const PHONE_TAKEN_MESSAGE =
+  'Este telefone já está cadastrado em outra conta. Use outro número ou entre na conta que já usa esse telefone.';
