@@ -67,6 +67,26 @@ export function normalizePlayerAttributes(
   return out;
 }
 
+/**
+ * Atributos enviados no PATCH vêm primeiro: o limite de atributos
+ * personalizados nunca descarta uma avaliação nova por causa de chaves
+ * antigas (de configurações anteriores da pelada).
+ */
+export function mergeAttributesPatchFirst(
+  existing: unknown,
+  patch: Record<string, number>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...patch };
+  const old =
+    existing && typeof existing === 'object' && !Array.isArray(existing)
+      ? (existing as Record<string, unknown>)
+      : {};
+  for (const [key, value] of Object.entries(old)) {
+    if (!(key in out)) out[key] = value;
+  }
+  return out;
+}
+
 export function toRosterPlayerDto(player: Player): PeladaRosterPlayerDto {
   return {
     id: player.id,

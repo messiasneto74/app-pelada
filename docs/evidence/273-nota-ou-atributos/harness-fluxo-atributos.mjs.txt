@@ -1,0 +1,58 @@
+// Harness #273 — fluxo completo em 390x844 contra `ng serve` (dev previews).
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+import assert from 'node:assert/strict';
+const base = process.env.BASE ?? 'http://localhost:4300';
+const out = process.env.OUT ?? 'flow';
+const b = await chromium.launch();
+const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+p.on('pageerror', (e) => { throw e; });
+const shot = (n) => p.screenshot({ path: `${out}/${n}.png`, fullPage: true });
+
+// 1. Pelada nova: pontuação por nota, sem lista de atributos.
+await p.goto(`${base}/dev/avaliacao-atributos/regras`, { waitUntil: 'networkidle' });
+assert.equal(await p.locator('[data-testid="draw-attributes"]').count(), 0);
+// 2. Escolhe "Atributos": aparecem os 6 padrão + sugestões.
+await p.getByRole('tab', { name: 'Atributos', exact: true }).dispatchEvent('click');
+const box = p.locator('[data-testid="draw-attributes"]');
+await box.waitFor();
+assert.match(await box.innerText(), /Técnica[\s\S]*Velocidade[\s\S]*\+ Drible/);
+// 3. Remove Força, adiciona Drible (sugestão) e "Goleiro" (próprio).
+await p.getByRole('button', { name: 'Remover Força' }).dispatchEvent('click');
+await p.getByRole('button', { name: '+ Drible' }).dispatchEvent('click');
+await p.locator('#custom-attribute').fill('Goleiro');
+await p.getByRole('button', { name: 'Adicionar', exact: true }).dispatchEvent('click');
+await box.scrollIntoViewIfNeeded();
+await shot('01-regras-configurando-atributos');
+await p.getByRole('button', { name: /Salvar como padrão/ }).dispatchEvent('click');
+await p.waitForTimeout(500);
+// 4. Perfil: só atributos escolhidos, sem nota.
+await p.goto(`${base}/dev/avaliacao-atributos/perfil`, { waitUntil: 'networkidle' });
+let text = await p.locator('app-jogador-perfil').innerText();
+assert.match(text, /Drible/); assert.match(text, /Goleiro/);
+assert.doesNotMatch(text, /Força/); assert.doesNotMatch(text, /Nota/);
+await shot('02-perfil-so-atributos');
+// 5. Edita: Drible 3, Goleiro 7, salva.
+await p.getByRole('button', { name: /Editar perfil/ }).dispatchEvent('click');
+await p.locator('#attr-drible').fill('3');
+await p.locator('#attr-goleiro').fill('7');
+assert.equal(await p.locator('#profile-rating').count(), 0);
+await shot('03-editar-perfil-atributos');
+await p.getByRole('button', { name: /Salvar perfil/ }).dispatchEvent('click');
+await p.waitForTimeout(300);
+// 6. Recarrega: avaliações persistidas.
+await p.reload({ waitUntil: 'networkidle' });
+text = await p.locator('app-jogador-perfil').innerText();
+assert.match(text, /Drible\s*3\/10/); assert.match(text, /Goleiro\s*7\/10/);
+await shot('04-perfil-apos-salvar-e-recarregar');
+// 7. Volta para Nota: atributos somem e a nota volta.
+await p.goto(`${base}/dev/avaliacao-atributos/regras`, { waitUntil: 'networkidle' });
+await p.getByRole('tab', { name: 'Nota', exact: true }).dispatchEvent('click');
+await p.getByRole('button', { name: /Salvar como padrão/ }).dispatchEvent('click');
+await p.waitForTimeout(500);
+await p.goto(`${base}/dev/avaliacao-atributos/perfil`, { waitUntil: 'networkidle' });
+text = await p.locator('app-jogador-perfil').innerText();
+assert.match(text, /Nota 7/); assert.doesNotMatch(text, /Atributos\n/);
+await shot('05-perfil-modo-nota');
+console.log('OK — fluxo #273 completo');
+await b.close();

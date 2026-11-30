@@ -30,6 +30,8 @@ export const SUGGESTED_ATTRIBUTE_LABELS: readonly string[] = [
 ];
 
 export const MAX_ATTRIBUTES = 10;
+/** Chaves usadas pela API para pontuação legada — não podem virar atributo. */
+const RESERVED_ATTRIBUTE_KEYS = new Set(['score', 'attributescore', 'attribute-score']);
 export const MAX_ATTRIBUTE_LABEL_LENGTH = 24;
 
 /** Chave estável do atributo (ex.: "Técnica" → "tecnica", "Visão de jogo" → "visao-de-jogo"). */
@@ -51,7 +53,7 @@ export function normalizeAttributeLabels(labels: readonly unknown[]): string[] {
     if (typeof raw !== 'string') continue;
     const label = raw.trim().replace(/\s+/g, ' ').slice(0, MAX_ATTRIBUTE_LABEL_LENGTH);
     const key = attributeKey(label);
-    if (!key || seen.has(key)) continue;
+    if (!key || key.length > 40 || seen.has(key) || RESERVED_ATTRIBUTE_KEYS.has(key)) continue;
     seen.add(key);
     out.push(label);
     if (out.length >= MAX_ATTRIBUTES) break;

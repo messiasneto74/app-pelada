@@ -43,4 +43,11 @@ describe('player-attributes.catalog', () => {
     expect(remaining).not.toContain('Técnica');
     expect(remaining).toContain('Raça');
   });
+
+  it('rejeita rótulos que viram chaves reservadas da API', () => {
+    expect(normalizeAttributeLabels(['Score', 'SCORE ', 'Attribute Score', 'Drible'])).toEqual([
+      'Drible',
+    ]);
+    expect(toggleAttributeLabel(['Passe'], 'Score')).toEqual(['Passe']);
+  });
 });
