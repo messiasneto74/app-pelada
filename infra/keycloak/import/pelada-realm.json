@@ -9,6 +9,8 @@
   "editUsernameAllowed": false,
   "bruteForceProtected": true,
   "sslRequired": "external",
+  "offlineSessionIdleTimeout": 315360000,
+  "offlineSessionMaxLifespanEnabled": false,
   "internationalizationEnabled": false,
   "clients": [
     {

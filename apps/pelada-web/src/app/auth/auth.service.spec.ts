@@ -7,6 +7,8 @@ import { of, throwError } from 'rxjs';
 import {
   AuthService,
   endKeycloakSession,
+  isOfflineNotAllowed,
+  withoutOfflineAccess,
   mapPasswordLoginError,
   mapRegisterError,
 } from './auth.service';
@@ -159,6 +161,8 @@ describe('AuthService — deep link nativo (Capacitor)', () => {
   let oauth: {
     tryLoginCodeFlow: jasmine.Spy;
     loadDiscoveryDocumentAndTryLogin: jasmine.Spy;
+    setupAutomaticSilentRefresh?: jasmine.Spy;
+    getRefreshToken?: jasmine.Spy;
     hasValidAccessToken: jasmine.Spy;
     getIdentityClaims: jasmine.Spy;
     configure: jasmine.Spy;
@@ -185,6 +189,8 @@ describe('AuthService — deep link nativo (Capacitor)', () => {
       getIdentityClaims: jasmine.createSpy('getIdentityClaims').and.returnValue({}),
       configure: jasmine.createSpy('configure'),
       events: { subscribe: jasmine.createSpy('subscribe') },
+      setupAutomaticSilentRefresh: jasmine.createSpy('setupAutomaticSilentRefresh'),
+      getRefreshToken: jasmine.createSpy('getRefreshToken').and.returnValue(null),
     };
     peladaContext = {
       refreshFromStorage: jasmine.createSpy('refreshFromStorage'),
@@ -468,5 +474,135 @@ describe('Issue #224 — sair também no Keycloak', () => {
     await service.logout();
     expect(oauth.logOut).toHaveBeenCalledWith(true);
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe('AuthService.ensureFreshToken (issue #267 — continua logado)', () => {
+  function setup(o: Record<string, unknown>) {
+    TestBed.configureTestingModule({
+      providers: [
+        AuthService,
+        { provide: OAuthService, useValue: { configure: jasmine.createSpy('configure'), tokenEndpoint: 'http://kc/token', ...o } },
+        { provide: HttpClient, useValue: { get: jasmine.createSpy('get'), post: jasmine.createSpy('post') } },
+        { provide: Router, useValue: { navigateByUrl: jasmine.createSpy('navigateByUrl').and.resolveTo(true) } },
+        { provide: PeladaContextService, useValue: { refreshFromStorage: jasmine.createSpy('r') } },
+        { provide: PeladaApiService, useValue: { listMyPeladas: jasmine.createSpy('l') } },
+      ],
+    });
+    return TestBed.inject(AuthService);
+  }
+
+  it('token válido: não renova', async () => {
+    const refreshToken = jasmine.createSpy('refreshToken');
+    const svc = setup({ hasValidAccessToken: () => true, getRefreshToken: () => 'rt', refreshToken });
+    expect(await svc.ensureFreshToken()).toBeTrue();
+    expect(refreshToken).not.toHaveBeenCalled();
+  });
+
+  it('token vencido + refresh guardado: renova uma vez só, mesmo com várias chamadas juntas', async () => {
+    let valid = false;
+    const refreshToken = jasmine.createSpy('refreshToken').and.callFake(async () => {
+      valid = true;
+    });
+    const svc = setup({ hasValidAccessToken: () => valid, getRefreshToken: () => 'rt', refreshToken });
+    const [a, b] = await Promise.all([svc.ensureFreshToken(), svc.ensureFreshToken()]);
+    expect([a, b]).toEqual([true, true]);
+    expect(refreshToken).toHaveBeenCalledTimes(1);
+  });
+
+  it('sem refresh token (nunca entrou ou saiu da conta): false', async () => {
+    const svc = setup({ hasValidAccessToken: () => false, getRefreshToken: () => null, refreshToken: jasmine.createSpy('r') });
+    expect(await svc.ensureFreshToken()).toBeFalse();
+  });
+
+  it('refresh recusado pelo Keycloak (sessão revogada): false', async () => {
+    const svc = setup({
+      hasValidAccessToken: () => false,
+      getRefreshToken: () => 'rt',
+      refreshToken: jasmine.createSpy('r').and.rejectWith(new Error('invalid_grant')),
+    });
+    expect(await svc.ensureFreshToken()).toBeFalse();
+  });
+});
+
+describe('Issue #267 — login sem sessão longa permitida e saída durante renovação', () => {
+  it('isOfflineNotAllowed / withoutOfflineAccess', () => {
+    expect(isOfflineNotAllowed({ error: { error: 'not_allowed' } })).toBeTrue();
+    expect(isOfflineNotAllowed({ error: { error_description: 'Offline tokens not allowed for the user or client' } })).toBeTrue();
+    expect(isOfflineNotAllowed({ error: { error: 'invalid_grant' } })).toBeFalse();
+    expect(withoutOfflineAccess('openid profile email offline_access')).toBe('openid profile email');
+  });
+
+  function setup(o: Record<string, unknown>) {
+    TestBed.configureTestingModule({
+      providers: [
+        AuthService,
+        { provide: OAuthService, useValue: { configure: jasmine.createSpy('configure'), tokenEndpoint: 'http://kc/token', oidc: true, ...o } },
+        { provide: HttpClient, useValue: { get: jasmine.createSpy('get'), post: jasmine.createSpy('post') } },
+        { provide: Router, useValue: { navigateByUrl: jasmine.createSpy('navigateByUrl').and.resolveTo(true) } },
+        { provide: PeladaContextService, useValue: { refreshFromStorage: jasmine.createSpy('r'), clearActivePelada: jasmine.createSpy('c') } },
+        { provide: PeladaApiService, useValue: { listMyPeladas: jasmine.createSpy('l') } },
+      ],
+    });
+    return TestBed.inject(AuthService);
+  }
+
+  it('conta sem offline_access: tenta de novo sem a sessão longa e entra', async () => {
+    const scopes: string[] = [];
+    const oauth: Record<string, unknown> = { scope: 'openid profile email offline_access' };
+    oauth['fetchTokenUsingPasswordFlowAndLoadUserProfile'] = jasmine
+      .createSpy('fetch')
+      .and.callFake(async function (this: { scope: string }) {
+        scopes.push(this.scope);
+        if (this.scope.includes('offline_access')) {
+          throw { error: { error: 'not_allowed', error_description: 'Offline tokens not allowed for the user or client' } };
+        }
+        return {};
+      });
+    const svc = setup(oauth);
+    await svc.loginWithPassword('dev@pelada.local', 'x');
+    expect(scopes).toEqual(['openid profile email offline_access', 'openid profile email']);
+    expect((TestBed.inject(OAuthService) as unknown as { scope: string }).scope).toBe(
+      'openid profile email offline_access',
+    );
+  });
+
+  it('recusa sem CORS (status 0 no navegador): também tenta sem a sessão longa', async () => {
+    const fetch = jasmine
+      .createSpy('fetch')
+      .and.callFake(async function (this: { scope: string }) {
+        if (this.scope.includes('offline_access')) throw { status: 0 };
+        return {};
+      });
+    const svc = setup({ scope: 'openid offline_access', fetchTokenUsingPasswordFlowAndLoadUserProfile: fetch });
+    await svc.loginWithPassword('dev@pelada.local', 'x');
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('senha errada continua dando erro (não tenta de novo)', async () => {
+    const fetch = jasmine.createSpy('fetch').and.rejectWith({ error: { error: 'invalid_grant' } });
+    const svc = setup({ scope: 'openid offline_access', fetchTokenUsingPasswordFlowAndLoadUserProfile: fetch });
+    await expectAsync(svc.loginWithPassword('a@b.c', 'x')).toBeRejected();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('"Sair da conta" no meio de uma renovação: a resposta da renovação não religa a sessão', async () => {
+    let finish!: () => void;
+    const logOut = jasmine.createSpy('logOut');
+    spyOn(window, 'fetch').and.resolveTo(new Response(null, { status: 204 }));
+    const svc = setup({
+      hasValidAccessToken: () => false,
+      getRefreshToken: () => 'rt',
+      issuer: 'http://kc/realms/pelada',
+      clientId: 'pelada-web',
+      refreshToken: () => new Promise<void>((r) => (finish = r)),
+      logOut,
+    });
+    const pending = svc.ensureFreshToken();
+    await new Promise((r) => setTimeout(r, 0));
+    await svc.logout();
+    finish();
+    expect(await pending).toBeFalse();
+    expect(logOut).toHaveBeenCalledTimes(2); // no "Sair" e de novo depois da renovação atrasada
   });
 });

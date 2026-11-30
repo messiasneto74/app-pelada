@@ -8,7 +8,7 @@ describe('PeladaContextService', () => {
   const storageKey = `${ACTIVE_PELADA_STORAGE_KEY}:user-test`;
 
   beforeEach(() => {
-    sessionStorage.clear();
+    localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         {
@@ -24,7 +24,7 @@ describe('PeladaContextService', () => {
     service.clearActivePelada();
   });
 
-  it('persists metadata in sessionStorage escopado ao usuário', () => {
+  it('persists metadata in localStorage escopado ao usuário', () => {
     service.setActivePelada({
       id: 'p1',
       name: 'Pelada Teste',
@@ -33,8 +33,8 @@ describe('PeladaContextService', () => {
       photoPreviewUrl: null,
     });
     expect(service.hasActivePelada()).toBe(true);
-    expect(sessionStorage.getItem(storageKey)).toContain('Pelada Teste');
-    expect(sessionStorage.getItem(ACTIVE_PELADA_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(storageKey)).toContain('Pelada Teste');
+    expect(localStorage.getItem(ACTIVE_PELADA_STORAGE_KEY)).toBeNull();
 
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -49,8 +49,8 @@ describe('PeladaContextService', () => {
     expect(reloaded.getActivePelada()?.name).toBe('Pelada Teste');
   });
 
-  it('ignora JSON inválido ou incompleto no sessionStorage', () => {
-    sessionStorage.setItem(storageKey, '{bad');
+  it('ignora JSON inválido ou incompleto no localStorage', () => {
+    localStorage.setItem(storageKey, '{bad');
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
@@ -77,7 +77,7 @@ describe('PeladaContextService', () => {
   });
 
   it('refreshFromStorage não apaga pelada ativa só em memória (token após POST /peladas)', () => {
-    sessionStorage.clear();
+    localStorage.clear();
     service.setActivePelada({
       id: 'p-novo',
       name: 'Pelada recém-criada',
@@ -85,12 +85,12 @@ describe('PeladaContextService', () => {
       defaultLocation: 'Campo',
       photoPreviewUrl: null,
     });
-    sessionStorage.removeItem(storageKey);
+    localStorage.removeItem(storageKey);
 
     service.refreshFromStorage();
 
     expect(service.getActivePelada()?.id).toBe('p-novo');
-    expect(sessionStorage.getItem(storageKey)).toContain('Pelada recém-criada');
+    expect(localStorage.getItem(storageKey)).toContain('Pelada recém-criada');
   });
 
   it('refreshFromStorage descarta pelada em memória de outro sub (troca de usuário)', () => {
@@ -111,17 +111,17 @@ describe('PeladaContextService', () => {
       defaultLocation: '',
       photoPreviewUrl: null,
     });
-    sessionStorage.removeItem(`${ACTIVE_PELADA_STORAGE_KEY}:user-a`);
+    localStorage.removeItem(`${ACTIVE_PELADA_STORAGE_KEY}:user-a`);
 
     oauthMock.getIdentityClaims.and.returnValue({ sub: 'user-b' });
     svcA.refreshFromStorage();
 
     expect(svcA.hasActivePelada()).toBe(false);
-    expect(sessionStorage.getItem(`${ACTIVE_PELADA_STORAGE_KEY}:user-b`)).toBeNull();
+    expect(localStorage.getItem(`${ACTIVE_PELADA_STORAGE_KEY}:user-b`)).toBeNull();
   });
 
   it('refreshFromStorage migra chave legacy só com posse na mesma sessão', () => {
-    sessionStorage.clear();
+    localStorage.clear();
     service.setActivePelada({
       id: 'p-legacy',
       name: 'Pelada legacy',
@@ -129,17 +129,17 @@ describe('PeladaContextService', () => {
       defaultLocation: '',
       photoPreviewUrl: null,
     });
-    sessionStorage.removeItem(storageKey);
+    localStorage.removeItem(storageKey);
 
     service.refreshFromStorage();
 
     expect(service.getActivePelada()?.id).toBe('p-legacy');
-    expect(sessionStorage.getItem(storageKey)).toContain('p-legacy');
-    expect(sessionStorage.getItem(ACTIVE_PELADA_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(storageKey)).toContain('p-legacy');
+    expect(localStorage.getItem(ACTIVE_PELADA_STORAGE_KEY)).toBeNull();
   });
 
   it('usa sub do access_token quando getIdentityClaims está vazio (login por senha, issue #193)', () => {
-    sessionStorage.clear();
+    localStorage.clear();
     const base64url = (s: string) =>
       btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     const accessToken = [
@@ -170,13 +170,13 @@ describe('PeladaContextService', () => {
     });
 
     expect(
-      sessionStorage.getItem(`${ACTIVE_PELADA_STORAGE_KEY}:user-sem-id-token`),
+      localStorage.getItem(`${ACTIVE_PELADA_STORAGE_KEY}:user-sem-id-token`),
     ).toContain('Pelada via senha');
   });
 
   it('não importa chave legacy para outro sub sem pelada em memória', () => {
-    sessionStorage.clear();
-    sessionStorage.setItem(
+    localStorage.clear();
+    localStorage.setItem(
       ACTIVE_PELADA_STORAGE_KEY,
       JSON.stringify({
         id: 'p-outro',
@@ -189,7 +189,7 @@ describe('PeladaContextService', () => {
     service.refreshFromStorage();
 
     expect(service.hasActivePelada()).toBe(false);
-    expect(sessionStorage.getItem(storageKey)).toBeNull();
-    expect(sessionStorage.getItem(ACTIVE_PELADA_STORAGE_KEY)).toContain('p-outro');
+    expect(localStorage.getItem(storageKey)).toBeNull();
+    expect(localStorage.getItem(ACTIVE_PELADA_STORAGE_KEY)).toContain('p-outro');
   });
 });

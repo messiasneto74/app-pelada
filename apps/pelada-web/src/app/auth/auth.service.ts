@@ -112,6 +112,10 @@ export class AuthService {
     } catch {
       /* IdP indisponível — rotas /dev e fluxo manual em localhost */
     }
+    // Issue #267 — continua logado: renova o token vencido ao abrir o app e
+    // mantém renovando sozinho enquanto ele estiver aberto.
+    await this.ensureFreshToken();
+    this.oauth.setupAutomaticSilentRefresh();
     this.peladaContext.refreshFromStorage();
   }
 
@@ -189,10 +193,32 @@ export class AuthService {
     const previousOidc = this.oauth.oidc;
     this.oauth.oidc = false;
     try {
-      await this.oauth.fetchTokenUsingPasswordFlowAndLoadUserProfile(
-        username.trim(),
-        password,
-      );
+      try {
+        await this.oauth.fetchTokenUsingPasswordFlowAndLoadUserProfile(
+          username.trim(),
+          password,
+        );
+      } catch (err) {
+        // Issue #267 — conta sem permissão de sessão longa (offline_access) no
+        // Keycloak: entra assim mesmo, sem a sessão longa (renova enquanto a
+        // sessão normal do Keycloak durar).
+        // O Keycloak responde esse erro sem cabeçalho CORS, então no navegador
+        // ele chega como status 0 (sem corpo): também tenta sem a sessão longa.
+        // Se o Keycloak estiver mesmo fora, a 2ª tentativa falha igual.
+        if (!isOfflineNotAllowed(err) && (err as { status?: number })?.status !== 0) {
+          throw err;
+        }
+        const previousScope = this.oauth.scope;
+        this.oauth.scope = withoutOfflineAccess(previousScope);
+        try {
+          await this.oauth.fetchTokenUsingPasswordFlowAndLoadUserProfile(
+            username.trim(),
+            password,
+          );
+        } finally {
+          this.oauth.scope = previousScope;
+        }
+      }
     } finally {
       this.oauth.oidc = previousOidc;
     }
@@ -240,6 +266,8 @@ export class AuthService {
    * e o próximo "Entrar" voltava pra mesma conta sem pedir nada.
    */
   logout(): Promise<void> {
+    // Issue #267 — uma renovação em andamento não pode "religar" a sessão.
+    this.sessionGeneration++;
     const refreshToken = this.oauth.getRefreshToken();
     const issuer = this.oauth.issuer;
     const clientId = this.oauth.clientId;
@@ -253,6 +281,41 @@ export class AuthService {
     return endKeycloakSession(issuer, clientId, refreshToken).catch(() => {
       /* IdP fora do ar: tokens locais já foram apagados */
     });
+  }
+
+  private refreshInFlight: Promise<boolean> | null = null;
+  /** Sobe a cada "Sair da conta": resposta de renovação antiga é descartada. */
+  private sessionGeneration = 0;
+
+  /**
+   * Issue #267 — garante um token válido: se o de acesso venceu mas há refresh
+   * token guardado, renova sem pedir login. `true` = logado.
+   */
+  ensureFreshToken(force = false): Promise<boolean> {
+    if (!force && this.oauth.hasValidAccessToken()) {
+      return Promise.resolve(true);
+    }
+    if (!this.oauth.getRefreshToken()) {
+      return Promise.resolve(false);
+    }
+    if (!this.refreshInFlight) {
+      const generation = this.sessionGeneration;
+      this.refreshInFlight = this.ensureDiscovery()
+        .then(() => this.oauth.refreshToken())
+        .then(() => {
+          if (generation !== this.sessionGeneration) {
+            // saiu da conta enquanto renovava: apaga o que a renovação gravou
+            this.oauth.logOut(true);
+            return false;
+          }
+          return this.oauth.hasValidAccessToken();
+        })
+        .catch(() => false)
+        .finally(() => {
+          this.refreshInFlight = null;
+        });
+    }
+    return this.refreshInFlight;
   }
 
   isLoggedIn(): boolean {
@@ -383,4 +446,17 @@ export async function endKeycloakSession(
   if (!res.ok) {
     throw new Error(`Keycloak logout falhou: ${res.status}`);
   }
+}
+
+/** Issue #267 — Keycloak recusou a sessão longa ("Offline tokens not allowed"). */
+export function isOfflineNotAllowed(err: unknown): boolean {
+  const body = (err as { error?: { error?: string; error_description?: string } })?.error;
+  return (
+    body?.error === 'not_allowed' ||
+    /offline tokens not allowed/i.test(body?.error_description ?? '')
+  );
+}
+
+export function withoutOfflineAccess(scope: string | undefined): string {
+  return (scope ?? '').split(/\s+/).filter((s) => s && s !== 'offline_access').join(' ');
 }

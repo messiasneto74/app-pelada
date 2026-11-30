@@ -5,6 +5,7 @@ import {
   disableReviewProfile,
   getAdminToken,
 } from './lib/keycloak-review-profile.mjs';
+import { ensureLongSessions } from './lib/keycloak-session-policy.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const envPath = join(root, '.env');
@@ -40,6 +41,13 @@ try {
     result.changed
       ? 'OK: tela "Update Account Information" do Keycloak desativada (login com Google entra direto no app).'
       : 'OK: já estava desativada.',
+  );
+  // Issue #267 — o login do app não expira (só sai com "Sair da conta").
+  const sessions = await ensureLongSessions({ fetchFn: fetch, baseUrl, realm, token });
+  console.log(
+    sessions.changed
+      ? 'OK: sessão do app sem expirar (offline session sem limite de tempo).'
+      : 'OK: sessão sem expirar já estava configurada.',
   );
 } catch (err) {
   console.error(`Falha ao configurar o Keycloak: ${err.message}`);
