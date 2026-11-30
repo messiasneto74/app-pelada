@@ -35,6 +35,8 @@ export type PeladaRulesFormValues = {
   presenceMode: PresenceModeRule;
   /** Issue #234 — vagas na lista de espera (0 = sem limite). */
   waitlistSlots: number;
+  /** Issue #227 — critério de desempate (null = ainda não escolhido: empate é empate). */
+  tieBreak: 'PAR_IMPAR' | 'PENALTIS' | 'LAST_IN' | 'STAYED' | null;
   playersPerTeam: number;
   teamCount: number;
   modality: Modality;
@@ -67,6 +69,7 @@ export const DEFAULT_PELADA_RULES: PeladaRulesFormValues = {
   unpaidPolicy: 'CHARGE',
   presenceMode: 'ORGANIZER_CLOSES',
   waitlistSlots: 0,
+  tieBreak: null,
   playersPerTeam: 6,
   teamCount: 2,
   modality: 'campo',

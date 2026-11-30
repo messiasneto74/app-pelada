@@ -1,3 +1,4 @@
+import { readTieBreakRule } from '../match/tie-break.logic';
 import { parseTagsText } from '../roster/player-profile-edit.logic';
 import type { PeladaRulesFormValues } from './pelada-rules.model';
 import {
@@ -36,6 +37,7 @@ export function peladaRulesFromApi(dto: PeladaRulesApiDto): PeladaRulesFormValue
       (extra['waitlistSlots'] as number) > 0
         ? Math.floor(extra['waitlistSlots'] as number)
         : 0,
+    tieBreak: readTieBreakRule(extra['tieBreak']),
     playersPerTeam: dto.playersPerTeam,
     teamCount: dto.teamCount,
     modality: (dto.modality as PeladaRulesFormValues['modality']) ?? 'campo',
@@ -112,6 +114,7 @@ export function peladaRulesToPatchBody(
       roundMinutes: values.roundMinutes,
       autoFillQueueOnCapacityIncrease: values.autoFillQueueOnCapacityIncrease,
       waitlistSlots: values.waitlistSlots,
+      ...(values.tieBreak ? { tieBreak: values.tieBreak } : {}),
     },
   };
 }
