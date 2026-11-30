@@ -607,6 +607,7 @@ export class JogadorPerfilComponent implements OnInit {
           scoringModeFromFlags(rules.drawUseRating, rules.drawUseAttributes),
         );
         this.attributeDefs.set(attributeDefsFromLabels(rules.drawAttributes));
+        this.reconcileEditAttributes();
         const customTags = parseTagsText(rules.customStyleTagsText);
         this.usedTags.update((tags) => [...tags, ...customTags]);
       },
@@ -629,6 +630,22 @@ export class JogadorPerfilComponent implements OnInit {
     this.tagsDirty.set(false);
     this.editForm.set(profileToEditForm(p, this.attributeDefs()));
     this.editing.set(true);
+  }
+
+  /**
+   * As regras podem chegar depois de o adm abrir o editor: alinha os sliders
+   * aos atributos configurados, mantendo o que já foi mexido.
+   */
+  private reconcileEditAttributes(): void {
+    const p = this.profile();
+    if (!this.editing() || !p) return;
+    const fresh = profileToEditForm(p, this.attributeDefs()).attributes;
+    this.editForm.update((f) => ({
+      ...f,
+      attributes: Object.fromEntries(
+        Object.keys(fresh).map((k) => [k, f.attributes[k] ?? fresh[k]]),
+      ),
+    }));
   }
 
   cancelEdit(): void {

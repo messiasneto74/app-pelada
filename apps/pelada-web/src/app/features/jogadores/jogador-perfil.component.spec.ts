@@ -4,7 +4,7 @@ import {
   HttpTestingController,
 } from '@angular/common/http/testing';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
 import { PeladaOrganizadorContextService } from '../../core/pelada/pelada-organizador-context.service';
 import { PeladaContextService } from '../../core/pelada/pelada-context.service';
@@ -183,6 +183,47 @@ describe('JogadorPerfilComponent (3.8)', () => {
     expect(
       fixture.nativeElement.querySelector('#attr-tecnica'),
     ).not.toBeNull();
+  });
+});
+
+describe('JogadorPerfilComponent: regras chegam depois de abrir o editor', () => {
+  it('alinha os sliders aos atributos configurados quando as regras chegam', async () => {
+    const rules$ = new Subject<PeladaRulesApiDto>();
+    await TestBed.configureTestingModule({
+      imports: [JogadorPerfilComponent],
+      providers: [
+        provideRouter([{ path: 'jogadores/:playerId', component: JogadorPerfilComponent }]),
+        routeProvider,
+        peladaContextProvider,
+        rosterServiceProvider,
+        profileServiceProvider,
+        {
+          provide: PeladaRulesApiService,
+          useValue: {
+            fetchRules: () => rules$.asObservable(),
+            mapFromApi: (d: PeladaRulesApiDto) => peladaRulesFromApi(d),
+          },
+        },
+        { provide: PeladaOrganizadorContextService, useValue: orgContextMock(true) },
+        { provide: AuthService, useValue: authMock('user-org') },
+      ],
+    }).compileComponents();
+    const f = TestBed.createComponent(JogadorPerfilComponent);
+    f.detectChanges();
+    await f.whenStable();
+    const comp = f.componentInstance;
+    comp.startEdit();
+    comp.patchAttribute('tecnica', { target: { value: '9' } } as unknown as Event);
+    expect(Object.keys(comp.editForm().attributes)).toContain('chute');
+
+    rules$.next({
+      ...rulesDto(false, { useRating: false, useAttributes: true }),
+      extra: { drawAttributes: ['Técnica', 'Drible'] },
+    });
+    f.detectChanges();
+    expect(comp.editForm().attributes).toEqual({ tecnica: 9, drible: 5 });
+    expect(f.nativeElement.querySelector('#attr-drible')).not.toBeNull();
+    expect(f.nativeElement.querySelector('#attr-chute')).toBeNull();
   });
 });
 
