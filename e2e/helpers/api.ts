@@ -189,12 +189,12 @@ export async function markPresenceListClosedInSession(
 
 export async function readActivePeladaId(page: import('@playwright/test').Page): Promise<string> {
   const id = await page.evaluate(() => {
-    for (let i = 0; i < sessionStorage.length; i += 1) {
-      const key = sessionStorage.key(i);
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
       if (!key?.startsWith('pelada:active-v1')) {
         continue;
       }
-      const raw = sessionStorage.getItem(key);
+      const raw = localStorage.getItem(key);
       if (!raw) {
         continue;
       }
@@ -206,7 +206,7 @@ export async function readActivePeladaId(page: import('@playwright/test').Page):
     return null;
   });
   if (!id) {
-    throw new Error('pelada ativa não encontrada no sessionStorage');
+    throw new Error('pelada ativa não encontrada no localStorage');
   }
   return id;
 }

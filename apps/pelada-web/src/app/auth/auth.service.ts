@@ -112,6 +112,10 @@ export class AuthService {
     } catch {
       /* IdP indisponível — rotas /dev e fluxo manual em localhost */
     }
+    // Issue #267 — continua logado: renova o token vencido ao abrir o app e
+    // mantém renovando sozinho enquanto ele estiver aberto.
+    await this.ensureFreshToken();
+    this.oauth.setupAutomaticSilentRefresh();
     this.peladaContext.refreshFromStorage();
   }
 
@@ -253,6 +257,31 @@ export class AuthService {
     return endKeycloakSession(issuer, clientId, refreshToken).catch(() => {
       /* IdP fora do ar: tokens locais já foram apagados */
     });
+  }
+
+  private refreshInFlight: Promise<boolean> | null = null;
+
+  /**
+   * Issue #267 — garante um token válido: se o de acesso venceu mas há refresh
+   * token guardado, renova sem pedir login. `true` = logado.
+   */
+  ensureFreshToken(force = false): Promise<boolean> {
+    if (!force && this.oauth.hasValidAccessToken()) {
+      return Promise.resolve(true);
+    }
+    if (!this.oauth.getRefreshToken()) {
+      return Promise.resolve(false);
+    }
+    if (!this.refreshInFlight) {
+      this.refreshInFlight = this.ensureDiscovery()
+        .then(() => this.oauth.refreshToken())
+        .then(() => this.oauth.hasValidAccessToken())
+        .catch(() => false)
+        .finally(() => {
+          this.refreshInFlight = null;
+        });
+    }
+    return this.refreshInFlight;
   }
 
   isLoggedIn(): boolean {

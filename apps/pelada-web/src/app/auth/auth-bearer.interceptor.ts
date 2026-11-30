@@ -1,11 +1,23 @@
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { OAuthService } from 'angular-oauth2-oidc';
-import { catchError, throwError } from 'rxjs';
+import { catchError, from, switchMap, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { AuthService } from './auth.service';
 
-/** Anexa JWT Keycloak nas chamadas à API (F0-6). */
+const withBearer = (req: HttpRequest<unknown>, token: string) =>
+  req.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
+
+/**
+ * Anexa JWT Keycloak nas chamadas à API (F0-6).
+ *
+ * Issue #267 — continua logado: com o token de acesso vencido (app ficou
+ * fechado ou parado), renova com o refresh token antes de chamar; se a API
+ * ainda responder 401, renova uma vez e tenta de novo. Só manda pro login
+ * quando não dá mais pra renovar (saiu da conta, sessão revogada, 30 dias
+ * sem abrir o app).
+ */
 export const authBearerInterceptor: HttpInterceptorFn = (req, next) => {
   const apiBase = environment.apiUrl.replace(/\/$/, '');
   const url = req.url.replace(/\/$/, '');
@@ -14,26 +26,44 @@ export const authBearerInterceptor: HttpInterceptorFn = (req, next) => {
   }
 
   const oauth = inject(OAuthService);
-  const token = oauth.getAccessToken();
-  if (!token) {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  const goToLogin = () => {
+    if (router.url !== '/entrar') {
+      oauth.logOut(true);
+      void router.navigateByUrl('/entrar');
+    }
+  };
+
+  const send = (token: string | null) =>
+    next(token ? withBearer(req, token) : req).pipe(
+      catchError((err: unknown) => {
+        if (!(err instanceof HttpErrorResponse) || err.status !== 401 || !token) {
+          return throwError(() => err);
+        }
+        // 401 com token: tenta renovar uma vez e repetir a chamada.
+        return from(auth.ensureFreshToken(true)).pipe(
+          switchMap((ok) => {
+            const fresh = oauth.getAccessToken();
+            if (!ok || !fresh || fresh === token) {
+              goToLogin();
+              return throwError(() => err);
+            }
+            return next(withBearer(req, fresh));
+          }),
+        );
+      }),
+    );
+
+  if (!oauth.getAccessToken() && !oauth.getRefreshToken()) {
     return next(req);
   }
-
-  const router = inject(Router);
-  return next(
-    req.clone({
-      setHeaders: { Authorization: `Bearer ${token}` },
-    }),
-  ).pipe(
-    catchError((err: unknown) => {
-      // Sessão expirou entre o token anexado acima e a resposta da API —
-      // desloga e manda pro login em vez de deixar a tela travada num
-      // erro genérico (ver issue de sessão expirando durante testes manuais).
-      if (err instanceof HttpErrorResponse && err.status === 401 && router.url !== '/entrar') {
-        oauth.logOut(true);
-        void router.navigateByUrl('/entrar');
-      }
-      return throwError(() => err);
-    }),
+  if (oauth.hasValidAccessToken()) {
+    return send(oauth.getAccessToken());
+  }
+  // Token de acesso vencido: renova antes de chamar.
+  return from(auth.ensureFreshToken()).pipe(
+    switchMap((ok) => send(ok ? oauth.getAccessToken() : oauth.getAccessToken() || null)),
   );
 };

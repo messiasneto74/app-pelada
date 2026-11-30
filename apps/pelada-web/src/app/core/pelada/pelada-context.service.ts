@@ -53,7 +53,7 @@ export class PeladaContextService {
   }
 
   /**
-   * Re-carrega do sessionStorage (ex.: após login com sub diferente).
+   * Re-carrega do localStorage (ex.: após login com sub diferente).
    * Não zera pelada já definida em memória quando o cache está vazio — evita
    * perder a ativa logo após `POST /peladas` se `token_refreshed` dispara antes
    * da persistência no chave escopada ao `sub`, ou se houve troca de chave legacy.
@@ -157,20 +157,20 @@ export class PeladaContextService {
       return null;
     }
 
-    sessionStorage.setItem(
+    localStorage.setItem(
       scopedKey,
       JSON.stringify(this.toStoredMetadata(legacy)),
     );
-    sessionStorage.removeItem(legacyKey);
+    localStorage.removeItem(legacyKey);
     return legacy;
   }
 
   private readActiveFromSession(key: string): ActivePelada | null {
-    if (typeof sessionStorage === 'undefined') {
+    if (typeof localStorage === 'undefined') {
       return null;
     }
     try {
-      const raw = sessionStorage.getItem(key);
+      const raw = localStorage.getItem(key);
       if (!raw) {
         return null;
       }
@@ -194,22 +194,22 @@ export class PeladaContextService {
   }
 
   private persistMetadata(pelada: ActivePelada): void {
-    if (typeof sessionStorage === 'undefined') {
+    if (typeof localStorage === 'undefined') {
       return;
     }
     const stored = this.toStoredMetadata(pelada);
-    sessionStorage.setItem(this.storageKey(), JSON.stringify(stored));
+    localStorage.setItem(this.storageKey(), JSON.stringify(stored));
     const scoped = this.storageKey();
     if (scoped !== ACTIVE_PELADA_STORAGE_KEY) {
-      sessionStorage.removeItem(ACTIVE_PELADA_STORAGE_KEY);
+      localStorage.removeItem(ACTIVE_PELADA_STORAGE_KEY);
     }
   }
 
   private removeStored(): void {
-    if (typeof sessionStorage === 'undefined') {
+    if (typeof localStorage === 'undefined') {
       return;
     }
-    sessionStorage.removeItem(this.storageKey());
-    sessionStorage.removeItem(ACTIVE_PELADA_STORAGE_KEY);
+    localStorage.removeItem(this.storageKey());
+    localStorage.removeItem(ACTIVE_PELADA_STORAGE_KEY);
   }
 }

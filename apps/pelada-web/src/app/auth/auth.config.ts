@@ -14,7 +14,12 @@ export function buildAuthConfig(): AuthConfig {
     redirectUri: native ? NATIVE_REDIRECT_URI : `${window.location.origin}/entrar`,
     clientId: environment.keycloak.clientId,
     responseType: 'code',
-    scope: 'openid profile email',
+    // offline_access: o refresh token não vence com o app fechado (só depois de
+    // 30 dias sem abrir) — a pessoa entra uma vez e continua logada (#267).
+    scope: 'openid profile email offline_access',
+    // Renova o token antes de vencer usando o refresh token (sem iframe).
+    useSilentRefresh: false,
+    timeoutFactor: 0.75,
     showDebugInformation: !environment.production,
     requireHttps: environment.production,
     strictDiscoveryDocumentValidation: false,

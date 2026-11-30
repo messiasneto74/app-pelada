@@ -159,6 +159,8 @@ describe('AuthService — deep link nativo (Capacitor)', () => {
   let oauth: {
     tryLoginCodeFlow: jasmine.Spy;
     loadDiscoveryDocumentAndTryLogin: jasmine.Spy;
+    setupAutomaticSilentRefresh?: jasmine.Spy;
+    getRefreshToken?: jasmine.Spy;
     hasValidAccessToken: jasmine.Spy;
     getIdentityClaims: jasmine.Spy;
     configure: jasmine.Spy;
@@ -185,6 +187,8 @@ describe('AuthService — deep link nativo (Capacitor)', () => {
       getIdentityClaims: jasmine.createSpy('getIdentityClaims').and.returnValue({}),
       configure: jasmine.createSpy('configure'),
       events: { subscribe: jasmine.createSpy('subscribe') },
+      setupAutomaticSilentRefresh: jasmine.createSpy('setupAutomaticSilentRefresh'),
+      getRefreshToken: jasmine.createSpy('getRefreshToken').and.returnValue(null),
     };
     peladaContext = {
       refreshFromStorage: jasmine.createSpy('refreshFromStorage'),
@@ -468,5 +472,53 @@ describe('Issue #224 — sair também no Keycloak', () => {
     await service.logout();
     expect(oauth.logOut).toHaveBeenCalledWith(true);
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe('AuthService.ensureFreshToken (issue #267 — continua logado)', () => {
+  function setup(o: Record<string, unknown>) {
+    TestBed.configureTestingModule({
+      providers: [
+        AuthService,
+        { provide: OAuthService, useValue: { configure: jasmine.createSpy('configure'), tokenEndpoint: 'http://kc/token', ...o } },
+        { provide: HttpClient, useValue: { get: jasmine.createSpy('get'), post: jasmine.createSpy('post') } },
+        { provide: Router, useValue: { navigateByUrl: jasmine.createSpy('navigateByUrl').and.resolveTo(true) } },
+        { provide: PeladaContextService, useValue: { refreshFromStorage: jasmine.createSpy('r') } },
+        { provide: PeladaApiService, useValue: { listMyPeladas: jasmine.createSpy('l') } },
+      ],
+    });
+    return TestBed.inject(AuthService);
+  }
+
+  it('token válido: não renova', async () => {
+    const refreshToken = jasmine.createSpy('refreshToken');
+    const svc = setup({ hasValidAccessToken: () => true, getRefreshToken: () => 'rt', refreshToken });
+    expect(await svc.ensureFreshToken()).toBeTrue();
+    expect(refreshToken).not.toHaveBeenCalled();
+  });
+
+  it('token vencido + refresh guardado: renova uma vez só, mesmo com várias chamadas juntas', async () => {
+    let valid = false;
+    const refreshToken = jasmine.createSpy('refreshToken').and.callFake(async () => {
+      valid = true;
+    });
+    const svc = setup({ hasValidAccessToken: () => valid, getRefreshToken: () => 'rt', refreshToken });
+    const [a, b] = await Promise.all([svc.ensureFreshToken(), svc.ensureFreshToken()]);
+    expect([a, b]).toEqual([true, true]);
+    expect(refreshToken).toHaveBeenCalledTimes(1);
+  });
+
+  it('sem refresh token (nunca entrou ou saiu da conta): false', async () => {
+    const svc = setup({ hasValidAccessToken: () => false, getRefreshToken: () => null, refreshToken: jasmine.createSpy('r') });
+    expect(await svc.ensureFreshToken()).toBeFalse();
+  });
+
+  it('refresh recusado pelo Keycloak (sessão revogada): false', async () => {
+    const svc = setup({
+      hasValidAccessToken: () => false,
+      getRefreshToken: () => 'rt',
+      refreshToken: jasmine.createSpy('r').and.rejectWith(new Error('invalid_grant')),
+    });
+    expect(await svc.ensureFreshToken()).toBeFalse();
   });
 });
