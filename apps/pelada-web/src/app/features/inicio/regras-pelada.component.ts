@@ -23,6 +23,7 @@ import { STYLE_TAG_CATALOG_NAMES } from '../../core/roster/player-profile-tag-su
 import {
   MAX_ATTRIBUTE_LABEL_LENGTH,
   MAX_ATTRIBUTES,
+  hasAttributeLabel,
   remainingAttributeSuggestions,
   toggleAttributeLabel,
 } from '../../core/roster/player-attributes.catalog';
@@ -655,7 +656,7 @@ export class RegrasPeladaComponent implements OnInit {
     const label = this.customAttribute().trim();
     if (!label) return;
     this.values.update((v) =>
-      v.drawAttributes.some((l) => l.toLowerCase() === label.toLowerCase())
+      hasAttributeLabel(v.drawAttributes, label)
         ? v
         : { ...v, drawAttributes: toggleAttributeLabel(v.drawAttributes, label) },
     );

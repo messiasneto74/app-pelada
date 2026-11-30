@@ -139,6 +139,17 @@ describe('RegrasPeladaComponent', () => {
     ]);
   });
 
+  it('"Adicionar" com variação de um atributo já escolhido não remove o original', () => {
+    const comp = fixture.componentInstance;
+    comp.scoringSegment.set('attributes');
+    comp.customAttribute.set('Tecnica');
+    comp.addCustomAttribute();
+    expect(comp.values().drawAttributes).toContain('Técnica');
+    comp.customAttribute.set('forca');
+    comp.addCustomAttribute();
+    expect(comp.values().drawAttributes).toContain('Força');
+  });
+
   it('mostra e persiste tags extras do grupo (issue #188)', () => {
     expect(fixture.nativeElement.textContent).toContain('Tags de estilo');
     fixture.componentInstance.patchCustomStyleTags({
