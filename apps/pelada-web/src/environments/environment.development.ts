@@ -7,4 +7,6 @@ export const environment = {
     realm: 'pelada',
     clientId: 'pelada-web',
   },
+  /** Pix fictício de apoio só para dev/E2E (tela "Apoie o Resenha"); produção usa PELADA_APOIO_PIX_*. */
+  apoio: { pixKey: 'apoio@pelada.local', pixName: 'Resenha Dev', pixCity: 'Recife' },
 };
