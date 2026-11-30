@@ -128,3 +128,34 @@ describe('match-attendance.logic', () => {
     });
   });
 });
+
+describe('Issue #263 — fila pula quem está travado por cobrança em aberto', () => {
+  const row = (playerId: string, status: 'CONFIRMED' | 'QUEUE' | 'PENDING', queuePosition: number | null = null) => ({
+    playerId,
+    status,
+    queuePosition,
+    isGuest: false,
+    isFixedList: false,
+  });
+
+  it('pickNextQueuedPlayerId pula os travados', () => {
+    const rows = [row('a', 'QUEUE', 1), row('b', 'QUEUE', 2)];
+    expect(pickNextQueuedPlayerId(rows)).toBe('a');
+    expect(pickNextQueuedPlayerId(rows, new Set(['a']))).toBe('b');
+    expect(pickNextQueuedPlayerId(rows, new Set(['a', 'b']))).toBeNull();
+  });
+
+  it('desistência promove o próximo não travado', () => {
+    const rows = [row('c1', 'CONFIRMED'), row('a', 'QUEUE', 1), row('b', 'QUEUE', 2)];
+    const next = applyAttendanceStatusChange(rows, 'c1', 'DECLINED', 1, new Set(['a']));
+    expect(next.find((r) => r.playerId === 'a')?.status).toBe('QUEUE');
+    expect(next.find((r) => r.playerId === 'b')?.status).toBe('CONFIRMED');
+  });
+
+  it('puxar a fila ao aumentar vagas pula os travados', () => {
+    const rows = [row('c1', 'CONFIRMED'), row('a', 'QUEUE', 1), row('b', 'QUEUE', 2)];
+    const next = fillFreeSpotsFromQueue(rows, 3, new Set(['a']));
+    expect(next.find((r) => r.playerId === 'a')?.status).toBe('QUEUE');
+    expect(next.find((r) => r.playerId === 'b')?.status).toBe('CONFIRMED');
+  });
+});
