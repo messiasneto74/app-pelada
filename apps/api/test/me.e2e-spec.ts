@@ -23,6 +23,11 @@ describe('Me (e2e)', () => {
       $connect: jest.fn(),
       $disconnect: jest.fn(),
       ping: jest.fn().mockResolvedValue(true),
+      // Issue #235 — PATCH /me grava o telefone numa transação com trava e
+      // confere que nenhuma outra conta usa o número (aqui só existe uma).
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      $queryRaw: jest.fn().mockResolvedValue([]),
+      $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(prismaMock)),
       user: {
         upsert: jest.fn(async ({ where, create, update }) => {
           if (!userStore) {
