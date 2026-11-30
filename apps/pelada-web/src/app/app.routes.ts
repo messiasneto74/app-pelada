@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './auth/auth.guard';
+import { apoioDisponivelGuard } from './core/apoio/apoio.config';
 import { phoneRequiredGuard } from './auth/phone-required.guard';
 import { peladaOnboardingGuard } from './core/pelada/pelada-onboarding.guard';
 import { presenceListClosedGuard } from './core/presence/presence-list-closed.guard';
@@ -234,6 +235,7 @@ export const routes: Routes = [
       },
       {
         path: 'apoie',
+        canActivate: [apoioDisponivelGuard],
         loadComponent: () =>
           import('./features/apoio/apoie.component').then((m) => m.ApoieComponent),
         data: { title: 'Apoie o Resenha', eyebrow: 'Apoio' },

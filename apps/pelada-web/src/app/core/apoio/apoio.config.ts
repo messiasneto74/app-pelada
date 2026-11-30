@@ -1,3 +1,5 @@
+import { InjectionToken, inject } from '@angular/core';
+import { type CanActivateFn, Router } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
 import { environment } from '../../../environments/environment';
 
@@ -28,3 +30,13 @@ export function apoioPixConfig(
   }
   return { key, name, city };
 }
+
+/** Config resolvida do Pix de apoio (null = apoio indisponível). Injetável para testes. */
+export const APOIO_PIX_CONFIG = new InjectionToken<ApoioPixConfig | null>('APOIO_PIX_CONFIG', {
+  providedIn: 'root',
+  factory: () => apoioPixConfig(),
+});
+
+/** Sem Pix configurado (ou no app nativo), `/apoie` volta para o perfil. */
+export const apoioDisponivelGuard: CanActivateFn = () =>
+  inject(APOIO_PIX_CONFIG) ? true : inject(Router).createUrlTree(['/perfil']);

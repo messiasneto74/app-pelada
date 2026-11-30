@@ -1,6 +1,6 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { apoioPixConfig } from '../../core/apoio/apoio.config';
+import { APOIO_PIX_CONFIG } from '../../core/apoio/apoio.config';
 import { buildPixStaticPayload } from '../../core/apoio/pix-brcode';
 import { PeladaButtonComponent } from '../../ui/button.component';
 import { PeladaCardComponent } from '../../ui/card.component';
@@ -65,9 +65,11 @@ import { ScreenHeaderComponent } from '../../ui/screen-header.component';
         justify-content: center;
         margin-bottom: var(--pelada-space-3);
       }
-      .apoio-hint,
-      .apoio-note {
+      .apoio-hint {
         margin: 0 0 var(--pelada-space-3);
+      }
+      .apoio-note {
+        margin: var(--pelada-space-3) 0;
       }
       .apoio-back {
         display: inline-block;
@@ -77,11 +79,8 @@ import { ScreenHeaderComponent } from '../../ui/screen-header.component';
   ],
 })
 export class ApoieComponent {
-  private readonly config = signal(apoioPixConfig());
-  readonly pix = computed(() => {
-    const c = this.config();
-    return c ? buildPixStaticPayload(c) : null;
-  });
+  private readonly config = inject(APOIO_PIX_CONFIG);
+  readonly pix = computed(() => (this.config ? buildPixStaticPayload(this.config) : null));
   readonly copied = signal<boolean | null>(null);
 
   async copy(code: string): Promise<void> {

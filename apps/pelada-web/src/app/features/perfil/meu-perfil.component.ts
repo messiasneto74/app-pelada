@@ -2,7 +2,7 @@ import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService, type MeProfile } from '../../auth/auth.service';
-import { apoioPixConfig } from '../../core/apoio/apoio.config';
+import { APOIO_PIX_CONFIG } from '../../core/apoio/apoio.config';
 import { apiMessage, MeProfileApiService } from '../../core/me/me-profile-api.service';
 import type { MyPeladaSummary } from '../../core/pelada/active-pelada.model';
 import { PeladaContextService } from '../../core/pelada/pelada-context.service';
@@ -299,7 +299,7 @@ export class MeuPerfilComponent implements OnInit {
   readonly leaveTarget = signal<MyPeladaSummary | null>(null);
   private readonly messages = signal<Record<string, { ok: boolean; text: string }>>({});
   readonly roleLabel = peladaRoleLabel;
-  readonly apoioDisponivel = apoioPixConfig() !== null;
+  readonly apoioDisponivel = inject(APOIO_PIX_CONFIG) !== null;
 
   name = '';
   phone = '';
