@@ -57,6 +57,14 @@ export class MeService {
       const user = await this.prisma.user.findUniqueOrThrow({ where: { keycloakSub: auth.sub } });
       return this.toResponse(user, auth);
     }
+    // Tirar o telefone (null/vazio) continua permitido, sem checagem (achado do Codex).
+    if (dto.phone === null || normalizePhone(dto.phone) === '') {
+      const user = await this.prisma.user.update({
+        where: { keycloakSub: auth.sub },
+        data: { phone: null },
+      });
+      return this.toResponse(user, auth);
+    }
     const phone = dto.phone;
     // Issue #235 — telefone único: checagem e gravação na mesma transação, com
     // trava pelo número (dois cadastros ao mesmo tempo não passam os dois).
@@ -77,10 +85,10 @@ export class MeService {
    */
   async assertPhoneAvailable(
     auth: AuthUserPayload,
-    phone: string,
+    phone: string | null,
     db: Pick<PrismaService, '$queryRaw' | 'user'> = this.prisma,
   ): Promise<void> {
-    const digits = normalizePhone(phone);
+    const digits = phone == null ? '' : normalizePhone(phone);
     if (!digits) {
       return;
     }

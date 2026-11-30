@@ -60,6 +60,14 @@ if (runHarness) {
       await a.patch({ phone: '(21) 95555-4444' }).expect(200);
     });
 
+    it('tirar o telefone (null) continua funcionando', async () => {
+      const a = await account('clear');
+      await a.patch({ phone: '51 92222-1111' }).expect(200);
+      await a.patch({ phone: null }).expect(200);
+      const row = await prisma.user.findUniqueOrThrow({ where: { id: a.user.id } });
+      expect(row.phone).toBeNull();
+    });
+
     it('número recusado não altera o nome da conta', async () => {
       const a = await account('n1');
       const b = await account('n2');

@@ -42,15 +42,16 @@ export class MeController {
   @Patch('me')
   @UseGuards(JwtAuthGuard)
   async patchMe(@CurrentUser() user: AuthUserPayload, @Body() body: PatchMeDto) {
-    // Issue #235 — telefone de outra conta: recusa antes de mexer em qualquer coisa.
-    if (body.phone !== undefined) {
-      await this.meService.assertPhoneAvailable(user, body.phone);
-    }
+    // Issue #235 — o telefone é gravado (com a trava do número) ANTES do nome:
+    // se o número for de outra conta, nada muda — nem o nome (achado do Codex:
+    // dois pedidos ao mesmo tempo passavam a checagem e o nome já tinha sido salvo).
+    const me = await this.meService.patchMe(user, body);
     // Issue #226 — nome vai pro Keycloak e pros jogadores vinculados.
     if (body.name !== undefined) {
       await this.profile.updateName(user, body.name);
+      return this.meService.getMe(user);
     }
-    return this.meService.patchMe(user, body);
+    return me;
   }
 
   /** Issue #226 — foto da conta (multipart, campo `photo`). */
