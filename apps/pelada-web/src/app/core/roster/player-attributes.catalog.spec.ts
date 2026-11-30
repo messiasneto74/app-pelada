@@ -2,7 +2,6 @@ import {
   attributeDefsFromLabels,
   attributeKey,
   DEFAULT_ATTRIBUTE_LABELS,
-  MAX_ATTRIBUTES,
   normalizeAttributeLabels,
   remainingAttributeSuggestions,
   toggleAttributeLabel,
@@ -24,13 +23,13 @@ describe('player-attributes.catalog', () => {
     expect(attributeDefsFromLabels(['Drible'])).toEqual([{ key: 'drible', label: 'Drible' }]);
   });
 
-  it('normaliza: tira vazios, duplicados e respeita o máximo', () => {
+  it('normaliza: tira vazios e duplicados, sem limite de quantidade', () => {
     expect(normalizeAttributeLabels(['  Drible ', 'drible', '', 3, 'Raça'])).toEqual([
       'Drible',
       'Raça',
     ]);
     const many = Array.from({ length: 15 }, (_, i) => `A${i}`);
-    expect(normalizeAttributeLabels(many)).toHaveSize(MAX_ATTRIBUTES);
+    expect(normalizeAttributeLabels(many)).toHaveSize(15);
   });
 
   it('toggle adiciona e remove; sugestões excluem os já escolhidos', () => {

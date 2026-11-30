@@ -75,6 +75,13 @@ describe('pelada roster logic (3.7-API)', () => {
     expect(out).not.toHaveProperty('score');
   });
 
+  it('não limita a quantidade de atributos personalizados', () => {
+    const many: Record<string, number> = {};
+    for (let i = 0; i < 30; i++) many[`attr-${i}`] = 7;
+    const out = normalizePlayerAttributes(many);
+    expect(Object.keys(out).filter((k) => k.startsWith('attr-'))).toHaveLength(30);
+  });
+
   it('atributo novo não é descartado quando o perfil já tem 20 personalizados antigos', () => {
     const old: Record<string, number> = {};
     for (let i = 0; i < 20; i++) old[`antigo-${i}`] = 6;
