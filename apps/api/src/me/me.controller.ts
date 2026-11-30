@@ -45,6 +45,9 @@ export class MeController {
     // Issue #235 — o telefone é gravado (com a trava do número) ANTES do nome:
     // se o número for de outra conta, nada muda — nem o nome (achado do Codex:
     // dois pedidos ao mesmo tempo passavam a checagem e o nome já tinha sido salvo).
+    if (body.name !== undefined) {
+      this.profile.normalizeName(body.name); // nome inválido: 400 antes de gravar o telefone
+    }
     const me = await this.meService.patchMe(user, body);
     // Issue #226 — nome vai pro Keycloak e pros jogadores vinculados.
     if (body.name !== undefined) {

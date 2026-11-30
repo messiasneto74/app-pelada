@@ -60,6 +60,14 @@ if (runHarness) {
       await a.patch({ phone: '(21) 95555-4444' }).expect(200);
     });
 
+    it('nome inválido (só espaços) junto com telefone: 400 e o telefone não é gravado', async () => {
+      const a = await account('badname');
+      const res = await a.patch({ phone: '61 91111-0000', name: '   ' }).expect(400);
+      expect(res.body.message).toBe('Informe nome e sobrenome');
+      const row = await prisma.user.findUniqueOrThrow({ where: { id: a.user.id } });
+      expect(row.phone).toBeNull();
+    });
+
     it('tirar o telefone (null) continua funcionando', async () => {
       const a = await account('clear');
       await a.patch({ phone: '51 92222-1111' }).expect(200);
