@@ -50,7 +50,15 @@ export const authBearerInterceptor: HttpInterceptorFn = (req, next) => {
               goToLogin();
               return throwError(() => err);
             }
-            return next(withBearer(req, fresh));
+            // Renovou e a API recusou de novo: a sessão acabou de verdade.
+            return next(withBearer(req, fresh)).pipe(
+              catchError((retryErr: unknown) => {
+                if (retryErr instanceof HttpErrorResponse && retryErr.status === 401) {
+                  goToLogin();
+                }
+                return throwError(() => retryErr);
+              }),
+            );
           }),
         );
       }),

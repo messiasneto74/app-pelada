@@ -130,6 +130,21 @@ describe('authBearerInterceptor', () => {
     expect(oauth.logOut).not.toHaveBeenCalled();
   });
 
+  it('#267 renovou e a API recusou de novo (401): vai pro login', async () => {
+    token = 'jwt-revoked';
+    refresh = 'rt';
+    auth.ensureFreshToken.and.callFake(async () => {
+      token = 'jwt-new';
+      return true;
+    });
+    http.get(apiMe).subscribe({ error: () => {} });
+    httpMock.expectOne(apiMe).flush({}, { status: 401, statusText: 'Unauthorized' });
+    await tick();
+    httpMock.expectOne(apiMe).flush({}, { status: 401, statusText: 'Unauthorized' });
+    expect(oauth.logOut).toHaveBeenCalledWith(true);
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/entrar');
+  });
+
   it('on 401 sem conseguir renovar, logs out and redirects to /entrar', async () => {
     token = 'jwt-expired';
     http.get(apiMe).subscribe({ error: () => {} });
