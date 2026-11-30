@@ -1,4 +1,4 @@
-export type BottomNavTabId = 'inicio' | 'partida' | 'jogadores' | 'caixa';
+export type BottomNavTabId = 'inicio' | 'partida' | 'jogadores' | 'caixa' | 'apoie';
 
 /** Destaca a aba correta para rotas filhas (ex.: /partida/sorteio → Partida). */
 export function bottomNavTabActive(url: string, tab: BottomNavTabId): boolean {
@@ -12,6 +12,8 @@ export function bottomNavTabActive(url: string, tab: BottomNavTabId): boolean {
       return path === '/jogadores' || path.startsWith('/jogadores/');
     case 'caixa':
       return path === '/caixa' || path.startsWith('/caixa/');
+    case 'apoie':
+      return path === '/apoie';
     default:
       return false;
   }

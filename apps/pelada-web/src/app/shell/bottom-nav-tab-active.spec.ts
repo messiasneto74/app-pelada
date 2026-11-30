@@ -14,4 +14,9 @@ describe('bottomNavTabActive', () => {
     expect(bottomNavTabActive('/jogadores', 'jogadores')).toBe(true);
     expect(bottomNavTabActive('/caixa', 'caixa')).toBe(true);
   });
+
+  it('Apoiar ativa só em /apoie', () => {
+    expect(bottomNavTabActive('/apoie', 'apoie')).toBe(true);
+    expect(bottomNavTabActive('/inicio', 'apoie')).toBe(false);
+  });
 });

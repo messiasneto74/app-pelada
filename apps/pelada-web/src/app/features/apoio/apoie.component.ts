@@ -1,5 +1,4 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { APOIO_PIX_CONFIG } from '../../core/apoio/apoio.config';
 import { buildPixStaticPayload } from '../../core/apoio/pix-brcode';
 import { PeladaButtonComponent } from '../../ui/button.component';
@@ -15,7 +14,6 @@ import { ScreenHeaderComponent } from '../../ui/screen-header.component';
   selector: 'app-apoie',
   standalone: true,
   imports: [
-    RouterLink,
     ScreenHeaderComponent,
     PeladaCardComponent,
     PeladaButtonComponent,
@@ -55,7 +53,6 @@ import { ScreenHeaderComponent } from '../../ui/screen-header.component';
         <p class="pelada-muted">O apoio não está disponível nesta versão do app.</p>
       }
 
-      <a routerLink="/perfil" class="apoio-back">Voltar ao perfil</a>
     </section>
   `,
   styles: [
@@ -70,10 +67,6 @@ import { ScreenHeaderComponent } from '../../ui/screen-header.component';
       }
       .apoio-note {
         margin: var(--pelada-space-3) 0;
-      }
-      .apoio-back {
-        display: inline-block;
-        margin-top: var(--pelada-space-3);
       }
     `,
   ],
