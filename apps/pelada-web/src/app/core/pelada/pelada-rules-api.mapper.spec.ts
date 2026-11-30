@@ -56,6 +56,7 @@ describe('pelada-rules-api.mapper', () => {
 
   it('mapeia formulário → PATCH', () => {
     const body = peladaRulesToPatchBody({
+      unpaidPolicy: 'BLOCK',
       presenceMode: 'NAME_LIST',
       waitlistSlots: 7,
       tieBreak: 'PENALTIS',
@@ -93,12 +94,13 @@ describe('pelada-rules-api.mapper', () => {
     expect(extra['feeCents']).toBe(2000);
     expect(extra['roundMinutes']).toBe(12);
     expect(extra['autoFillQueueOnCapacityIncrease']).toBe(true);
+    expect(extra['unpaidPolicy']).toBe('BLOCK');
     expect(extra['tieBreak']).toBe('PENALTIS');
     expect(body['presenceMode']).toBe('NAME_LIST');
     expect(extra['waitlistSlots']).toBe(7);
   });
 
-  it('issue #234 — forma de presença e lista de espera: API → formulário', () => {
+  it('issues #234 e #263 — presença, lista de espera e quem não pagou: API → formulário', () => {
     const base = {
       peladaId: 'p1',
       playersPerTeam: 6,
@@ -108,6 +110,8 @@ describe('pelada-rules-api.mapper', () => {
       fixedListOnly: false,
       drawWeights: {},
     };
+    expect(peladaRulesFromApi({ ...base, extra: {} } as never).unpaidPolicy).toBe('CHARGE');
+    expect(peladaRulesFromApi({ ...base, extra: { unpaidPolicy: 'BLOCK' } } as never).unpaidPolicy).toBe('BLOCK');
     const a = peladaRulesFromApi({ ...base, presenceMode: 'NAME_LIST', extra: { waitlistSlots: 7 } } as never);
     expect(a.presenceMode).toBe('NAME_LIST');
     expect(a.waitlistSlots).toBe(7);

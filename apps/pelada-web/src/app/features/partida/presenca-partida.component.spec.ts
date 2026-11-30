@@ -611,6 +611,37 @@ describe('PresencaPartidaComponent §3.4', () => {
     expect(sheet.waitlist.map((s) => s.label)).toEqual(['03-']);
   });
 
+  it('#263 travado por cobrança em aberto: rodapé avisa e não mostra o botão', async () => {
+    const api = TestBed.inject(PeladaMatchAttendanceService) as unknown as Record<string, unknown>;
+    const list = serverList({ a1: 'PENDING', b1: 'PENDING' }, { presenceMode: 'NAME_LIST' });
+    list.entries = list.entries.map((e) => (e.playerId === 'a1' ? { ...e, openCharge: true } : e));
+    api['getList'] = () => of(list);
+    fixture = TestBed.createComponent(PresencaPartidaComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Você tem cobrança em aberto.');
+    expect(fixture.nativeElement.querySelectorAll('.self-footer button').length).toBe(0);
+  });
+
+  it('#263 adm: jogador travado aparece com o cadeado e o "Colocar" desabilitado', async () => {
+    const api = TestBed.inject(PeladaMatchAttendanceService) as unknown as Record<string, unknown>;
+    const list = serverList({ a1: 'CONFIRMED', b1: 'PENDING' });
+    list.entries = list.entries.map((e) => (e.playerId === 'b1' ? { ...e, openCharge: true } : e));
+    api['getList'] = () => of(list);
+    fixture = TestBed.createComponent(PresencaPartidaComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.componentInstance.addOpen.set(true);
+    fixture.detectChanges();
+    const bruno = (Array.from(fixture.nativeElement.querySelectorAll('.add-item')) as HTMLElement[]).find((li) =>
+      li.textContent?.includes('Bruno'),
+    )!;
+    expect(bruno.textContent).toContain('cobrança em aberto');
+    expect((bruno.querySelector('button') as HTMLButtonElement).disabled).toBeTrue();
+  });
+
   it('lista jogador confirmado com chip', () => {
     expect(fixture.nativeElement.textContent).toContain('01- Ana Silva');
   });

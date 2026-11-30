@@ -218,11 +218,17 @@ import { ScreenHeaderComponent } from '../../ui/screen-header.component';
                   @for (row of outOfList(); track rowTrack(row)) {
                     @if (row.kind === 'player') {
                       <li class="add-item">
-                        <span>{{ row.player.displayName }}</span>
+                        <span>
+                          {{ row.player.displayName }}
+                          @if (openCharges().has(row.player.id)) {
+                            <span class="lock-tag">🔒 cobrança em aberto</span>
+                          }
+                        </span>
                         <button
                           type="button"
                           peladaButton
                           variant="lime"
+                          [disabled]="openCharges().has(row.player.id)"
                           (click)="onOrgToggle(row.player.id)"
                         >
                           Colocar
@@ -287,6 +293,12 @@ import { ScreenHeaderComponent } from '../../ui/screen-header.component';
           </button>
         }
 
+        <!-- Issue #263 — travado por cobrança em aberto. -->
+        @if (selfLockMessage(); as lockMsg) {
+          <div class="self-footer self-footer--locked" role="status">
+            <p class="self-footer__status">🔒 {{ lockMsg }}</p>
+          </div>
+        }
         <!-- Issue #234 — botão do jogador fixo no rodapé. -->
         @if (footerActions().length > 0) {
           <div class="self-footer">
@@ -504,6 +516,16 @@ import { ScreenHeaderComponent } from '../../ui/screen-header.component';
         font-size: 0.875rem;
         font-weight: 600;
       }
+      .self-footer--locked {
+        background: #fff7ed;
+        border-color: #fed7aa;
+      }
+      .lock-tag {
+        margin-left: 6px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #c2410c;
+      }
       .self-footer__actions {
         display: flex;
         gap: var(--pelada-space-2);
@@ -709,13 +731,34 @@ export class PresencaPartidaComponent implements OnInit {
   private readonly selfRow = computed(() =>
     this.rows().find((r) => r.kind === 'player' && r.player.id === this.selfPlayerId()) ?? null,
   );
+  /** Issue #263 — jogadores travados por cobrança em aberto (Regras → "Trava"). */
+  readonly openCharges = signal<Set<string>>(new Set());
+  private readonly selfLocked = computed(() => {
+    const me = this.selfRow();
+    return (
+      !!me &&
+      me.kind === 'player' &&
+      me.status !== 'confirmed' &&
+      me.status !== 'queue' &&
+      this.openCharges().has(me.player.id)
+    );
+  });
   readonly footerActions = computed(() => {
     const me = this.selfRow();
     if (!me || me.kind !== 'player' || !canPlayerSelfEdit(this.listClosed(), this.presenceMode())) {
       return [];
     }
+    if (this.selfLocked()) {
+      return [];
+    }
     return selfFooterActions(this.presenceMode(), me.status);
   });
+  /** Issue #263 — aviso no rodapé pra quem está travado. */
+  readonly selfLockMessage = computed(() =>
+    this.selfLocked()
+      ? 'Você tem cobrança em aberto. Só entra na lista depois que o adm confirmar o pagamento.'
+      : null,
+  );
   readonly footerStatus = computed(() => {
     const me = this.selfRow();
     if (!me || me.kind !== 'player') return '';
@@ -996,6 +1039,7 @@ export class PresencaPartidaComponent implements OnInit {
     }
     const { statusByPlayerId, queueOrder, changedAtByPlayerId } = presenceFromAttendance(dto.entries);
     this.changedAt.set(changedAtByPlayerId);
+    this.openCharges.set(new Set(dto.entries.filter((e) => e.openCharge).map((e) => e.playerId)));
     if (typeof dto.goalkeeperSlots === 'number' && typeof dto.waitlistSlots === 'number') {
       this.matchSlots.set({ goalkeeperSlots: dto.goalkeeperSlots, waitlistSlots: dto.waitlistSlots });
     }
