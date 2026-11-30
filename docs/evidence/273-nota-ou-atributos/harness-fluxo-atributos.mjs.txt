@@ -45,6 +45,20 @@ await p.reload({ waitUntil: 'networkidle' });
 text = await p.locator('app-jogador-perfil').innerText();
 assert.match(text, /Drible\s*3\/10/); assert.match(text, /Goleiro\s*7\/10/);
 await shot('04-perfil-apos-salvar-e-recarregar');
+// 5b. Elenco: sem nota.
+await p.goto(`${base}/dev/avaliacao-atributos/elenco`, { waitUntil: 'networkidle' });
+await p.getByText('Bruno Ferreira').first().waitFor();
+assert.equal(await p.locator('.roster-row__rating').count(), 0);
+await shot('05-elenco-sem-nota');
+// 5c. Sorteio + compartilhar: sem nota e sem o toggle "Ocultar notas".
+await p.goto(`${base}/dev/avaliacao-atributos/sorteio`, { waitUntil: 'networkidle' });
+await p.getByText('Time A').first().waitFor();
+assert.doesNotMatch(await p.locator('app-sorteio-partida').innerText(), /Nota \d/);
+await shot('06-sorteio-sem-nota');
+await p.getByRole('button', { name: 'Compartilhar', exact: true }).first().dispatchEvent('click');
+await p.locator('#share-preview-text').waitFor();
+assert.equal(await p.getByText('Ocultar notas').count(), 0);
+await p.screenshot({ path: `${out}/07-compartilhar-sem-nota.png` });
 // 7. Volta para Nota: atributos somem e a nota volta.
 await p.goto(`${base}/dev/avaliacao-atributos/regras`, { waitUntil: 'networkidle' });
 await p.getByRole('tab', { name: 'Nota', exact: true }).dispatchEvent('click');
@@ -53,6 +67,10 @@ await p.waitForTimeout(500);
 await p.goto(`${base}/dev/avaliacao-atributos/perfil`, { waitUntil: 'networkidle' });
 text = await p.locator('app-jogador-perfil').innerText();
 assert.match(text, /Nota 7/); assert.doesNotMatch(text, /Atributos\n/);
-await shot('05-perfil-modo-nota');
+await shot('08-perfil-modo-nota');
+await p.goto(`${base}/dev/avaliacao-atributos/elenco`, { waitUntil: 'networkidle' });
+await p.getByText('Bruno Ferreira').first().waitFor();
+assert.ok((await p.locator('.roster-row__rating').count()) > 0);
+await shot('09-elenco-modo-nota');
 console.log('OK — fluxo #273 completo');
 await b.close();

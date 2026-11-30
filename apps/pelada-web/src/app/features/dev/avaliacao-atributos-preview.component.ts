@@ -16,13 +16,22 @@ import { PeladaRulesApiService } from '../../core/pelada/pelada-rules-api.servic
 import type { PeladaPlayerProfileDto } from '../../core/roster/pelada-player-profile-api.model';
 import { PeladaPlayerProfileService } from '../../core/roster/pelada-player-profile.service';
 import { PeladaRosterService } from '../../core/roster/pelada-roster.service';
+import type { InicioDashboardView } from '../../core/inicio/inicio-dashboard.model';
+import { PeladaDashboardService } from '../../core/inicio/pelada-dashboard.service';
+import type { MatchDrawDetailDto } from '../../core/match/match-draw-api.model';
+import { MatchDrawService } from '../../core/match/match-draw.service';
+import { PeladaMatchAttendanceService } from '../../core/match/pelada-match-attendance.service';
+import { PresenceSessionService } from '../../core/presence/presence-session.service';
+import type { RosterPlayer } from '../../core/roster/roster-player.model';
 import { RegrasPeladaComponent } from '../inicio/regras-pelada.component';
+import { JogadoresListaComponent } from '../jogadores/jogadores-lista.component';
+import { SorteioPartidaComponent } from '../partida/sorteio-partida.component';
 import { JogadorPerfilComponent } from '../jogadores/jogador-perfil.component';
 
 /**
  * Harness funcional (issue #273): pontuação por atributos — Regras com
  * atributos sugeridos e Perfil mostrando só os atributos escolhidos (sem nota).
- * Rotas: /dev/avaliacao-atributos/regras e /dev/avaliacao-atributos/perfil.
+ * Rotas: /dev/avaliacao-atributos/{regras,perfil,elenco,sorteio}.
  *
  * Regras e perfil ficam em `sessionStorage` (mesma aba): salvar nas regras e
  * depois abrir o perfil, editar, salvar e recarregar reproduz o fluxo real.
@@ -203,3 +212,98 @@ export class AvaliacaoAtributosRegrasPreviewComponent {}
   template: `<app-jogador-perfil />`,
 })
 export class AvaliacaoAtributosPerfilPreviewComponent {}
+
+const roster: RosterPlayer[] = [
+  { id: 'dev-player-attrs', displayName: 'Bruno Ferreira', isGoalkeeper: false, position: 'Meio', rating: 7, tags: ['driblador'], isFixedList: false },
+  { id: 'dev-p2', displayName: 'Ana Silva', isGoalkeeper: false, position: 'Ataque', rating: 8, tags: ['rápido'], isFixedList: false },
+  { id: 'dev-p3', displayName: 'Carlos Lima', isGoalkeeper: false, position: 'Defesa', rating: 6, tags: [], isFixedList: false },
+  { id: 'dev-p4', displayName: 'Diego Souza', isGoalkeeper: false, position: 'Meio', rating: 5, tags: [], isFixedList: false },
+];
+
+const rosterProvider = {
+  provide: PeladaRosterService,
+  useValue: {
+    loadRoster: (_p: ActivePelada, cb: (list: RosterPlayer[], o: 'api') => void) => cb(roster, 'api'),
+    loadGuests: (_p: ActivePelada, cb: (list: RosterPlayer[], o: 'api') => void) => cb([], 'api'),
+  },
+};
+
+@Component({
+  selector: 'app-avaliacao-atributos-elenco-preview',
+  standalone: true,
+  imports: [JogadoresListaComponent],
+  providers: [...sharedProviders, rosterProvider],
+  template: `<app-jogadores-lista />`,
+})
+export class AvaliacaoAtributosElencoPreviewComponent {}
+
+const matchId = 'dev-match-attrs';
+const draw: MatchDrawDetailDto = {
+  drawId: 'dev-draw',
+  matchId,
+  balanceScore: 92,
+  seed: '7',
+  metrics: { balanceScore: 92, teamAverages: [6.5, 6.5], maxAverageDiff: 0, summaryText: 'Times equilibrados.' },
+  teams: [
+    { id: 't0', name: 'Time A', sortOrder: 0, playerIds: ['dev-player-attrs', 'dev-p4'], players: [{ playerId: 'dev-player-attrs', sortOrder: 0 }, { playerId: 'dev-p4', sortOrder: 1 }] },
+    { id: 't1', name: 'Time B', sortOrder: 1, playerIds: ['dev-p2', 'dev-p3'], players: [{ playerId: 'dev-p2', sortOrder: 0 }, { playerId: 'dev-p3', sortOrder: 1 }] },
+  ],
+};
+const dash: InicioDashboardView = {
+  peladaName: pelada.name,
+  nextMatch: {
+    matchId,
+    dateLabel: 'qua., 02 dez.',
+    timeLabel: '20:00',
+    locationLabel: 'Society',
+    modalityLabel: 'Society',
+    confirmedCount: 4,
+    capacity: 12,
+    vacancyPercent: 33,
+    confirmedPlayers: roster.map((p) => ({ id: p.id, displayName: p.displayName })),
+    presenceLink: '/partida/presenca',
+  },
+  rosterPlayerCount: roster.length,
+  cashReceivedLabel: 'R$ 0,00',
+  cashExpectedLabel: 'R$ 0,00',
+  cashPercent: 0,
+};
+
+function sessionWithClosedList(): PresenceSessionService {
+  const session = new PresenceSessionService();
+  session.save({
+    matchId,
+    listClosed: true,
+    statusByPlayerId: {},
+    guests: [],
+    extraPlayers: [],
+    queueOrder: [],
+    presenceMode: 'ORGANIZER_CLOSES',
+  });
+  return session;
+}
+
+@Component({
+  selector: 'app-avaliacao-atributos-sorteio-preview',
+  standalone: true,
+  imports: [SorteioPartidaComponent],
+  providers: [
+    ...sharedProviders,
+    rosterProvider,
+    {
+      provide: PeladaDashboardService,
+      useValue: { loadDashboard: (_p: unknown, cb: (v: InicioDashboardView) => void) => cb(dash) },
+    },
+    {
+      provide: MatchDrawService,
+      useValue: { getDraw: () => of(draw), postDraw: () => of(draw), patchSwap: () => of(draw) },
+    },
+    {
+      provide: PeladaMatchAttendanceService,
+      useValue: { closeList: () => of({}), reopenList: () => of({}) },
+    },
+    { provide: PresenceSessionService, useFactory: sessionWithClosedList },
+  ],
+  template: `<app-sorteio-partida />`,
+})
+export class AvaliacaoAtributosSorteioPreviewComponent {}

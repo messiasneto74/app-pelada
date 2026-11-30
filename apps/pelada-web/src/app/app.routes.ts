@@ -88,6 +88,20 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'avaliacao-atributos/elenco',
+        loadComponent: () =>
+          import('./features/dev/avaliacao-atributos-preview.component').then(
+            (m) => m.AvaliacaoAtributosElencoPreviewComponent,
+          ),
+      },
+      {
+        path: 'avaliacao-atributos/sorteio',
+        loadComponent: () =>
+          import('./features/dev/avaliacao-atributos-preview.component').then(
+            (m) => m.AvaliacaoAtributosSorteioPreviewComponent,
+          ),
+      },
+      {
         path: 'avaliacao-atributos/perfil',
         loadComponent: () =>
           import('./features/dev/avaliacao-atributos-preview.component').then(
