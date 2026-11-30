@@ -29,6 +29,8 @@ Modelo: copie [.env.staging.example](../.env.staging.example) → `.env` na VPS 
 
 O import local [`infra/keycloak/import/pelada-realm.json`](../infra/keycloak/import/pelada-realm.json) traz apenas **localhost** em `redirectUris` e `webOrigins`. No servidor de staging, ajuste o client no **admin do Keycloak** (ou um realm de staging separado) **antes** de testar login no browser — alinhado a [ambiente-dev-auth.md](ambiente-dev-auth.md).
 
+**Login que não expira (issue #267):** com o realm já criado, rode `npm.cmd run keycloak:configure` apontando `KEYCLOAK_URL`/`KEYCLOAK_ADMIN`/`KEYCLOAK_ADMIN_PASSWORD` pro Keycloak do servidor — ele grava `offlineSessionIdleTimeout` (~10 anos) e desliga o tempo máximo da sessão offline. O `--import-realm` não altera um realm que já existe.
+
 Substitua `https://app.staging.seudominio.com` pela URL real do Angular:
 
 | Campo | Valor staging |
