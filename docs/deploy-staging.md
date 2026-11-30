@@ -22,6 +22,7 @@ Arquitetura base: [deploy-opcao-a.md](deploy-opcao-a.md).
 | `PUBLIC_UPLOAD_BASE_URL` | API no Compose — URL pública das fotos (`https://api…/uploads`; repassada em `docker-compose.yml`) |
 | `KEYCLOAK_PUBLIC_HOSTNAME`, `KC_PROXY_HEADERS` | Container Keycloak — hostname público e headers `X-Forwarded-*` atrás do TLS |
 | `DATABASE_URL`, `POSTGRES_*`, `KEYCLOAK_ADMIN_*` | Compose no servidor |
+| `PELADA_APOIO_PIX_KEY`, `PELADA_APOIO_PIX_NAME`, `PELADA_APOIO_PIX_CITY` | Build web (opcional) — Pix da tela "Apoie o Resenha" (só web/PWA; vazio esconde a tela) |
 
 Modelo: copie [.env.staging.example](../.env.staging.example) → `.env` na VPS e preencha. **Nunca** commitar `.env` real.
 

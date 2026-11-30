@@ -1,0 +1,30 @@
+import { Capacitor } from '@capacitor/core';
+import { environment } from '../../../environments/environment';
+
+/**
+ * Colaboração voluntária ao app ("Apoie o Resenha").
+ *
+ * Regras de produto (decisão do mantenedor):
+ * - É doação: não libera recurso, selo nem nada em troca.
+ * - Só aparece na versão web/PWA. Nos apps de loja (Capacitor) fica escondida,
+ *   porque Google Play e App Store exigem a cobrança da própria loja para
+ *   pagamentos dentro do app.
+ * - Só aparece se o deploy configurar a chave Pix (PELADA_APOIO_PIX_*).
+ */
+export type ApoioPixConfig = { key: string; name: string; city: string };
+
+type EnvWithApoio = { apoio?: { pixKey?: string; pixName?: string; pixCity?: string } };
+
+export function apoioPixConfig(
+  env: EnvWithApoio = environment as EnvWithApoio,
+  isNative: () => boolean = () => Capacitor.isNativePlatform(),
+): ApoioPixConfig | null {
+  const a = env.apoio;
+  const key = a?.pixKey?.trim();
+  const name = a?.pixName?.trim();
+  const city = a?.pixCity?.trim();
+  if (!key || !name || !city || isNative()) {
+    return null;
+  }
+  return { key, name, city };
+}

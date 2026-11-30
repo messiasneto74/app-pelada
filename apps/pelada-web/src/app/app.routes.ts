@@ -232,6 +232,12 @@ export const routes: Routes = [
           import('./features/perfil/meu-perfil.component').then((m) => m.MeuPerfilComponent),
         data: { title: 'Meu perfil', eyebrow: 'Conta' },
       },
+      {
+        path: 'apoie',
+        loadComponent: () =>
+          import('./features/apoio/apoie.component').then((m) => m.ApoieComponent),
+        data: { title: 'Apoie o Resenha', eyebrow: 'Apoio' },
+      },
       { path: '', pathMatch: 'full', redirectTo: 'inicio' },
     ],
   },

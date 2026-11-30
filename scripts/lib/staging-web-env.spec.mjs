@@ -31,4 +31,29 @@ describe('staging-web-env', () => {
     expect(src).toContain("apiUrl: 'https://api.example.com'");
     expect(src).toContain("production: true");
   });
+
+  it('inclui o Pix de apoio quando configurado (e escapa aspas)', () => {
+    const opts = resolveStagingWebEnvFromProcess({
+      STAGING_PELADA_API_URL: 'https://api.staging.test',
+      STAGING_KEYCLOAK_URL: 'https://auth.staging.test',
+      PELADA_APOIO_PIX_KEY: ' apoio@resenha.test ',
+      PELADA_APOIO_PIX_NAME: "D'Avila",
+      PELADA_APOIO_PIX_CITY: 'Recife',
+    });
+    expect(opts.apoio).toEqual({ pixKey: 'apoio@resenha.test', pixName: "D'Avila", pixCity: 'Recife' });
+    const src = buildStagingWebEnvironmentSource(opts);
+    expect(src).toContain("pixKey: 'apoio@resenha.test'");
+    expect(src).toContain("pixName: 'D\\'Avila'");
+  });
+
+  it('sem Pix de apoio, emite campos vazios (tela escondida)', () => {
+    const src = buildStagingWebEnvironmentSource({
+      production: true,
+      apiUrl: 'https://api.example.com',
+      keycloakUrl: 'https://auth.example.com',
+      realm: 'pelada',
+      clientId: 'pelada-web',
+    });
+    expect(src).toContain("pixKey: ''");
+  });
 });
