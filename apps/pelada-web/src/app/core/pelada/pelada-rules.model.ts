@@ -1,5 +1,11 @@
 /** Valores editáveis na tela 3.2 — alinhados a `PeladaRules` (API 3.2-API depois). */
 
+import {
+  DEFAULT_ATTRIBUTE_LABELS,
+  MAX_ATTRIBUTES,
+  normalizeAttributeLabels,
+} from '../roster/player-attributes.catalog';
+
 export type Modality = 'futsal' | 'society' | 'campo';
 
 export type PaymentModel = 'PER_MATCH' | 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY';
@@ -49,6 +55,8 @@ export type PeladaRulesFormValues = {
   drawUseRating: boolean;
   drawUseAttributes: boolean;
   drawUseStyleTags: boolean;
+  /** Atributos avaliados quando a pontuação é por atributos (ex.: Técnica, Passe). */
+  drawAttributes: string[];
   /** História 27 — jogador pode editar próprio perfil no elenco. */
   allowPlayerSelfEdit: boolean;
   /** Texto livre do resumo do dia (épico #156, etapa 4) — vazio usa o padrão da API. */
@@ -80,8 +88,9 @@ export const DEFAULT_PELADA_RULES: PeladaRulesFormValues = {
   paymentModel: 'PER_MATCH',
   drawMode: 'BALANCED',
   drawUseRating: true,
-  drawUseAttributes: true,
+  drawUseAttributes: false,
   drawUseStyleTags: true,
+  drawAttributes: [...DEFAULT_ATTRIBUTE_LABELS],
   allowPlayerSelfEdit: false,
   summaryTemplate: '',
   customStyleTagsText: '',
@@ -142,6 +151,15 @@ export function validatePeladaRulesForm(values: PeladaRulesFormValues): string |
   }
   if (values.feeCents < 0) {
     return 'Contribuição por partida: valor não pode ser negativo.';
+  }
+  if (scoringModeFromFlags(values.drawUseRating, values.drawUseAttributes) === 'attributes') {
+    const attrs = normalizeAttributeLabels(values.drawAttributes ?? []);
+    if (attrs.length === 0) {
+      return 'Escolha pelo menos um atributo para avaliar os jogadores.';
+    }
+    if ((values.drawAttributes ?? []).length > MAX_ATTRIBUTES) {
+      return `Atributos: no máximo ${MAX_ATTRIBUTES}.`;
+    }
   }
   return null;
 }

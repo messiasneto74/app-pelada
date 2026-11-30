@@ -17,6 +17,8 @@ import { PeladaContextService } from '../../core/pelada/pelada-context.service';
 import { PeladaOrganizadorContextService } from '../../core/pelada/pelada-organizador-context.service';
 import { PeladaDashboardService } from '../../core/inicio/pelada-dashboard.service';
 import { PeladaRosterService } from '../../core/roster/pelada-roster.service';
+import { PeladaRulesApiService } from '../../core/pelada/pelada-rules-api.service';
+import { scoringModeFromFlags } from '../../core/pelada/pelada-rules.model';
 import type { RosterPlayer } from '../../core/roster/roster-player.model';
 import {
   formatRosterRating,
@@ -144,7 +146,9 @@ type TeamListState = { sortOrder: number; players: RosterPlayer[] };
                         <span class="player-pill__name">{{ p.displayName }}</span>
                         <span class="player-pill__meta pelada-muted">
                           {{ rosterPositionLabel(p) }}
-                          · Nota {{ formatRosterRating(p.rating) }}
+                          @if (showRating()) {
+                            · Nota {{ formatRosterRating(p.rating) }}
+                          }
                         </span>
                       </span>
                     </div>
@@ -232,14 +236,16 @@ type TeamListState = { sortOrder: number; players: RosterPlayer[] };
             <p class="share-modal__lead pelada-muted">
               Texto para WhatsApp ou imagem com os times.
             </p>
-            <label class="share-toggle pelada-muted">
-              <input
-                type="checkbox"
-                [checked]="hideRatingsForShare()"
-                (change)="toggleHideNotes($event)"
-              />
-              Ocultar notas ao compartilhar
-            </label>
+            @if (showRating()) {
+              <label class="share-toggle pelada-muted">
+                <input
+                  type="checkbox"
+                  [checked]="hideRatingsForShare()"
+                  (change)="toggleHideNotes($event)"
+                />
+                Ocultar notas ao compartilhar
+              </label>
+            }
             <label for="share-preview-text" class="visually-hidden"
               >Prévia do texto</label
             >
@@ -467,6 +473,9 @@ export class SorteioPartidaComponent implements OnInit {
   private readonly session = inject(PresenceSessionService);
   private readonly dashboardService = inject(PeladaDashboardService);
   private readonly rosterService = inject(PeladaRosterService);
+  private readonly rulesApi = inject(PeladaRulesApiService);
+  /** Nota XOR atributos — na pontuação por atributos a nota não aparece. */
+  readonly showRating = signal(true);
   private readonly attendanceApi = inject(PeladaMatchAttendanceService);
   private readonly matchDrawApi = inject(MatchDrawService);
 
@@ -493,7 +502,7 @@ export class SorteioPartidaComponent implements OnInit {
       return '';
     }
     return buildDrawShareText(d, map, {
-      hideRatings: this.hideRatingsForShare(),
+      hideRatings: this.hideRatingsForShare() || !this.showRating(),
     });
   });
 
@@ -531,6 +540,15 @@ export class SorteioPartidaComponent implements OnInit {
       return;
     }
     this.orgContext.refreshMembership(pelada.id);
+    this.rulesApi.fetchRules(pelada.id).subscribe({
+      next: (dto) => {
+        const rules = this.rulesApi.mapFromApi(dto);
+        this.showRating.set(
+          scoringModeFromFlags(rules.drawUseRating, rules.drawUseAttributes) === 'rating',
+        );
+      },
+      error: () => this.showRating.set(true),
+    });
     this.dashboardService.loadDashboard(pelada, (dash) => {
       const match = dash.nextMatch;
       if (!match) {
@@ -792,7 +810,7 @@ export class SorteioPartidaComponent implements OnInit {
     this.shareImageBusy.set(true);
     try {
       const blob = await buildDrawShareImageBlob(d, map, {
-        hideRatings: this.hideRatingsForShare(),
+        hideRatings: this.hideRatingsForShare() || !this.showRating(),
       });
       triggerBlobDownload(blob, 'times-sorteados.png');
       this.shareHint.set('Imagem salva. Envie no grupo.');
@@ -813,7 +831,7 @@ export class SorteioPartidaComponent implements OnInit {
     const text = this.sharePreviewText();
     try {
       const blob = await buildDrawShareImageBlob(d, map, {
-        hideRatings: this.hideRatingsForShare(),
+        hideRatings: this.hideRatingsForShare() || !this.showRating(),
       });
       const file = new File([blob], 'times-sorteados.png', { type: 'image/png' });
       const payload: ShareData = { title: 'Times sorteados', text, files: [file] };

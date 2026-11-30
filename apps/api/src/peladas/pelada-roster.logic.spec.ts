@@ -60,6 +60,20 @@ describe('pelada roster logic (3.7-API)', () => {
     });
   });
 
+  it('normalizePlayerAttributes mantém atributos personalizados válidos', () => {
+    const out = normalizePlayerAttributes({
+      drible: 8,
+      'visao-de-jogo': 6,
+      ruim: 42,
+      'Chave Inválida': 7,
+      score: 9,
+    });
+    expect(out).toMatchObject({ drible: 8, 'visao-de-jogo': 6, tecnica: 5 });
+    expect(out).not.toHaveProperty('ruim');
+    expect(out).not.toHaveProperty('Chave Inválida');
+    expect(out).not.toHaveProperty('score');
+  });
+
   it('canPatchPlayerProfile respeita organizador e L27', () => {
     expect(
       canPatchPlayerProfile({

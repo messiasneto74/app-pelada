@@ -20,6 +20,12 @@ import {
 import { PeladaRulesService } from '../../core/pelada/pelada-rules.service';
 import { PeladaRulesApiService } from '../../core/pelada/pelada-rules-api.service';
 import { STYLE_TAG_CATALOG_NAMES } from '../../core/roster/player-profile-tag-suggestions.logic';
+import {
+  MAX_ATTRIBUTE_LABEL_LENGTH,
+  MAX_ATTRIBUTES,
+  remainingAttributeSuggestions,
+  toggleAttributeLabel,
+} from '../../core/roster/player-attributes.catalog';
 import { PeladaButtonComponent } from '../../ui/button.component';
 import { PeladaCardComponent } from '../../ui/card.component';
 import { PeladaFieldComponent } from '../../ui/field.component';
@@ -261,8 +267,67 @@ import { ScreenHeaderComponent } from '../../ui/screen-header.component';
           <pelada-segment [options]="scoringOptions" [(value)]="scoringSegment" />
         </pelada-field>
         <p class="pelada-muted hint">
-          Nota geral ou atributos — só um dos dois entra no cálculo do sorteio.
+          @if (scoringSegment() === 'rating') {
+            Cada jogador recebe uma nota geral de 1 a 10.
+          } @else {
+            Cada jogador é avaliado de 1 a 10 em cada atributo abaixo; a média entra no sorteio.
+          }
         </p>
+        @if (scoringSegment() === 'attributes') {
+          <div class="attr-config" data-testid="draw-attributes">
+            <p class="attr-config__title">Atributos avaliados ({{ values().drawAttributes.length }}/{{ maxAttributes }})</p>
+            <div class="attr-chips">
+              @for (label of values().drawAttributes; track label) {
+                <button
+                  type="button"
+                  class="attr-chip attr-chip--on"
+                  [attr.aria-label]="'Remover ' + label"
+                  (click)="toggleDrawAttribute(label)"
+                >
+                  {{ label }} <span aria-hidden="true">×</span>
+                </button>
+              } @empty {
+                <span class="pelada-muted hint">Nenhum atributo — escolha nas sugestões.</span>
+              }
+            </div>
+            @if (attributeSuggestions().length) {
+              <p class="attr-config__subtitle pelada-muted">Sugestões — toque para adicionar</p>
+              <div class="attr-chips">
+                @for (label of attributeSuggestions(); track label) {
+                  <button
+                    type="button"
+                    class="attr-chip"
+                    [disabled]="values().drawAttributes.length >= maxAttributes"
+                    (click)="toggleDrawAttribute(label)"
+                  >
+                    + {{ label }}
+                  </button>
+                }
+              </div>
+            }
+            <div class="attr-custom">
+              <input
+                id="custom-attribute"
+                type="text"
+                peladaInput
+                placeholder="Outro atributo (ex.: Goleiro)"
+                [attr.maxlength]="maxAttributeLabelLength"
+                [value]="customAttribute()"
+                (input)="customAttribute.set($any($event.target).value)"
+                (keydown.enter)="addCustomAttribute(); $event.preventDefault()"
+              />
+              <button
+                type="button"
+                peladaButton
+                variant="secondary"
+                [disabled]="!customAttribute().trim() || values().drawAttributes.length >= maxAttributes"
+                (click)="addCustomAttribute()"
+              >
+                Adicionar
+              </button>
+            </div>
+          </div>
+        }
         <pelada-switch [(checked)]="drawUseStyleTags">Usar tags de estilo</pelada-switch>
       </pelada-card>
 
@@ -396,6 +461,57 @@ import { ScreenHeaderComponent } from '../../ui/screen-header.component';
         margin-top: var(--pelada-space-4);
         font-size: 0.875rem;
       }
+      .attr-config {
+        margin-bottom: var(--pelada-space-3);
+      }
+      .attr-config__title {
+        margin: 0 0 var(--pelada-space-2);
+        font-weight: 700;
+        font-size: 0.875rem;
+      }
+      .attr-config__subtitle {
+        margin: var(--pelada-space-3) 0 var(--pelada-space-2);
+        font-size: 0.75rem;
+      }
+      .attr-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--pelada-space-2);
+      }
+      .attr-chip {
+        min-height: 36px;
+        padding: 4px 12px;
+        border-radius: 999px;
+        border: 1px dashed #9ca3af;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        font-size: 0.8125rem;
+        cursor: pointer;
+      }
+      .attr-chip--on {
+        border: 1px solid #486f36;
+        background: #f0f5e6;
+        color: #2f4a23;
+        font-weight: 600;
+      }
+      .attr-chip:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      .attr-custom {
+        display: flex;
+        gap: var(--pelada-space-2);
+        margin-top: var(--pelada-space-3);
+        align-items: center;
+      }
+      .attr-custom input {
+        flex: 1;
+        min-width: 0;
+      }
+      .attr-custom [peladaButton] {
+        flex: none;
+      }
     `,
   ],
 })
@@ -519,6 +635,31 @@ export class RegrasPeladaComponent implements OnInit {
     const fixedGkRotation = (event.target as HTMLSelectElement)
       .value as FixedGkRotation;
     this.values.update((v) => ({ ...v, fixedGkRotation }));
+  }
+
+  readonly maxAttributes = MAX_ATTRIBUTES;
+  readonly maxAttributeLabelLength = MAX_ATTRIBUTE_LABEL_LENGTH;
+  readonly customAttribute = signal('');
+  readonly attributeSuggestions = computed(() =>
+    remainingAttributeSuggestions(this.values().drawAttributes),
+  );
+
+  toggleDrawAttribute(label: string): void {
+    this.values.update((v) => ({
+      ...v,
+      drawAttributes: toggleAttributeLabel(v.drawAttributes, label),
+    }));
+  }
+
+  addCustomAttribute(): void {
+    const label = this.customAttribute().trim();
+    if (!label) return;
+    this.values.update((v) =>
+      v.drawAttributes.some((l) => l.toLowerCase() === label.toLowerCase())
+        ? v
+        : { ...v, drawAttributes: toggleAttributeLabel(v.drawAttributes, label) },
+    );
+    this.customAttribute.set('');
   }
 
   patchCustomStyleTags(event: Event): void {

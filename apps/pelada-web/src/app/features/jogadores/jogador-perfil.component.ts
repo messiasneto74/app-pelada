@@ -18,8 +18,11 @@ import {
   attributeBarPercent,
   canShowEditProfile,
   paymentPlanLabel,
-  PLAYER_PROFILE_ATTRIBUTES,
 } from '../../core/roster/player-profile.logic';
+import {
+  attributeDefsFromLabels,
+  type PlayerAttributeDef,
+} from '../../core/roster/player-attributes.catalog';
 import { attributeSuggestionsForTags, suggestStyleTags } from '../../core/roster/player-profile-tag-suggestions.logic';
 import {
   formatRosterRating,
@@ -53,7 +56,7 @@ import { ScreenHeaderComponent } from '../../ui/screen-header.component';
       <pelada-screen-header
         eyebrow="Elenco"
         [title]="editing() ? 'Editar perfil' : 'Perfil do jogador'"
-        subtitle="Nota e atributos usados no sorteio."
+        [subtitle]="scoringMode() === 'attributes' ? 'Atributos usados no sorteio.' : 'Nota usada no sorteio.'"
       />
 
       @if (loading()) {
@@ -65,7 +68,7 @@ import { ScreenHeaderComponent } from '../../ui/screen-header.component';
         </pelada-card>
       } @else if (editing()) {
         <form class="edit-form" (submit)="onSave($event)">
-          <pelada-card title="Nota e tags">
+          <pelada-card [title]="scoringMode() === 'attributes' ? 'Tags' : 'Nota e tags'">
             @if (scoringMode() === 'rating') {
               <pelada-field label="Nota geral (1–10)" forId="profile-rating">
                 <input
@@ -119,7 +122,7 @@ import { ScreenHeaderComponent } from '../../ui/screen-header.component';
           @if (scoringMode() === 'attributes') {
             <pelada-card title="Atributos">
               <ul class="attr-list">
-                @for (attr of attributeDefs; track attr.key) {
+                @for (attr of attributeDefs(); track attr.key) {
                   <li>
                     <div class="attr-row">
                       <label [attr.for]="'attr-' + attr.key">{{ attr.label }}</label>
@@ -505,7 +508,8 @@ export class JogadorPerfilComponent implements OnInit {
   readonly tagSuggestions = computed(() => suggestStyleTags(this.usedTags()));
 
   readonly formatRosterRating = formatRosterRating;
-  readonly attributeDefs = PLAYER_PROFILE_ATTRIBUTES;
+  /** Atributos escolhidos pelo adm nas regras (padrão: os 6 sugeridos). */
+  readonly attributeDefs = signal<PlayerAttributeDef[]>(attributeDefsFromLabels([]));
 
   readonly positionLabel = computed(() => {
     const p = this.profile();
@@ -525,7 +529,7 @@ export class JogadorPerfilComponent implements OnInit {
 
   readonly attributeRows = computed(() => {
     const attrs = this.profile()?.attributes ?? {};
-    return PLAYER_PROFILE_ATTRIBUTES.map(({ key, label }) => {
+    return this.attributeDefs().map(({ key, label }) => {
       const value = attrs[key] ?? 5;
       return {
         key,
@@ -602,6 +606,7 @@ export class JogadorPerfilComponent implements OnInit {
         this.scoringMode.set(
           scoringModeFromFlags(rules.drawUseRating, rules.drawUseAttributes),
         );
+        this.attributeDefs.set(attributeDefsFromLabels(rules.drawAttributes));
         const customTags = parseTagsText(rules.customStyleTagsText);
         this.usedTags.update((tags) => [...tags, ...customTags]);
       },
@@ -622,7 +627,7 @@ export class JogadorPerfilComponent implements OnInit {
     if (!p) return;
     this.saveError.set('');
     this.tagsDirty.set(false);
-    this.editForm.set(profileToEditForm(p));
+    this.editForm.set(profileToEditForm(p, this.attributeDefs()));
     this.editing.set(true);
   }
 
@@ -650,10 +655,10 @@ export class JogadorPerfilComponent implements OnInit {
     this.editForm.update((f) => ({
       ...f,
       tagsText: value,
-      attributes: suggestions.reduce(
-        (attrs, s) => ({ ...attrs, [s.attribute]: s.value }),
-        f.attributes,
-      ),
+      // Só pré-preenche atributos que a pelada avalia.
+      attributes: suggestions
+        .filter((s) => s.attribute in f.attributes)
+        .reduce((attrs, s) => ({ ...attrs, [s.attribute]: s.value }), f.attributes),
     }));
   }
 
@@ -664,7 +669,7 @@ export class JogadorPerfilComponent implements OnInit {
   }
 
   patchAttribute(
-    key: keyof PlayerProfileEditForm['attributes'],
+    key: string,
     event: Event,
   ): void {
     const value = Number((event.target as HTMLInputElement).value);
@@ -684,6 +689,7 @@ export class JogadorPerfilComponent implements OnInit {
     this.saveError.set('');
     const body = buildPatchFromForm(this.editForm(), this.isOrganizador(), {
       includeTags: this.tagsDirty(),
+      scoringMode: this.scoringMode(),
     });
     this.profileService.updateProfile(pelada.id, p.id, body).subscribe({
       next: (updated) => {

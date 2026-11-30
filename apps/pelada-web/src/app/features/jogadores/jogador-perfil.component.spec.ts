@@ -409,12 +409,12 @@ describe('JogadorPerfilComponent regra 27 (3.8)', () => {
     selfFixture.detectChanges();
 
     selfFixture.componentInstance.startEdit();
-    const before = selfFixture.componentInstance.editForm().attributes.chute;
+    const before = selfFixture.componentInstance.editForm().attributes['chute'];
     selfFixture.componentInstance.patchTagsText({
       target: { value: 'artilheiro' },
     } as unknown as Event);
 
-    expect(selfFixture.componentInstance.editForm().attributes.chute).toBe(
+    expect(selfFixture.componentInstance.editForm().attributes['chute']).toBe(
       before,
     );
     expect(selfFixture.componentInstance.editForm().tagsText).toBe(
@@ -586,7 +586,7 @@ describe('JogadorPerfilComponent modo edição (3.8-EDIT)', () => {
       target: { value: 'artilheiro' },
     } as unknown as Event);
 
-    expect(editFixture.componentInstance.editForm().attributes.chute).toBe(9);
+    expect(editFixture.componentInstance.editForm().attributes['chute']).toBe(9);
   });
 
   it('lista sugestões de tags (catálogo) no datalist', async () => {

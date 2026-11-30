@@ -108,6 +108,37 @@ describe('RegrasPeladaComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/inicio']);
   });
 
+  it('nota XOR atributos: atributos sugeridos só aparecem ao escolher "Atributos"', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const comp = fixture.componentInstance;
+    expect(el.querySelector('[data-testid="draw-attributes"]')).toBeNull();
+
+    comp.scoringSegment.set('attributes');
+    fixture.detectChanges();
+    const box = el.querySelector('[data-testid="draw-attributes"]');
+    expect(box).not.toBeNull();
+    expect(box!.textContent).toContain('Técnica');
+    expect(box!.textContent).toContain('+ Drible');
+
+    comp.toggleDrawAttribute('Drible');
+    comp.toggleDrawAttribute('Força');
+    comp.customAttribute.set('Goleiro');
+    comp.addCustomAttribute();
+    comp.saveDefault();
+    const saved = rulesService.getDefaultRules('p1');
+    expect(saved.drawUseRating).toBe(false);
+    expect(saved.drawUseAttributes).toBe(true);
+    expect(saved.drawAttributes).toEqual([
+      'Técnica',
+      'Chute',
+      'Passe',
+      'Defesa',
+      'Velocidade',
+      'Drible',
+      'Goleiro',
+    ]);
+  });
+
   it('mostra e persiste tags extras do grupo (issue #188)', () => {
     expect(fixture.nativeElement.textContent).toContain('Tags de estilo');
     fixture.componentInstance.patchCustomStyleTags({

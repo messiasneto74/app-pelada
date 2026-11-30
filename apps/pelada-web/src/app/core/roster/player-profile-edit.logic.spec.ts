@@ -38,7 +38,7 @@ describe('player-profile-edit.logic (3.8-EDIT)', () => {
     expect(form.rating).toBe(7);
     expect(form.tagsText).toBe('passe, visão');
     expect(form.paymentPlan).toBe('MONTHLY');
-    expect(form.attributes.passe).toBe(9);
+    expect(form.attributes['passe']).toBe(9);
   });
 
   it('parseTagsText normaliza vírgulas', () => {
@@ -78,5 +78,28 @@ describe('player-profile-edit.logic (3.8-EDIT)', () => {
     const form = profileToEditForm(manyTags);
     const patch = buildPatchFromForm(form, true, { includeTags: true });
     expect(patch.tags?.length).toBe(10);
+  });
+
+  it('nota XOR atributos: PATCH manda só o que a pelada usa', () => {
+    const form = profileToEditForm(profile);
+    const byRating = buildPatchFromForm(form, true, { scoringMode: 'rating' });
+    expect(byRating.rating).toBe(7);
+    expect(byRating.attributes).toBeUndefined();
+
+    const byAttrs = buildPatchFromForm(form, true, { scoringMode: 'attributes' });
+    expect(byAttrs.rating).toBeUndefined();
+    expect(byAttrs.attributes?.['passe']).toBe(9);
+  });
+
+  it('formulário usa os atributos escolhidos nas regras', () => {
+    const custom: PeladaPlayerProfileDto = {
+      ...profile,
+      attributes: { ...profile.attributes, drible: 8 },
+    };
+    const form = profileToEditForm(custom, [
+      { key: 'drible', label: 'Drible' },
+      { key: 'raca', label: 'Raça' },
+    ]);
+    expect(form.attributes).toEqual({ drible: 8, raca: 5 });
   });
 });

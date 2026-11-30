@@ -34,18 +34,35 @@ export const PLAYER_ATTRIBUTE_KEYS = [
   'velocidade',
 ] as const;
 
+const MAX_CUSTOM_ATTRIBUTES = 20;
+
 export type PlayerAttributeKey = (typeof PLAYER_ATTRIBUTE_KEYS)[number];
 
+/**
+ * Atributos do perfil: os 6 padrão sempre presentes (5 se não avaliado) +
+ * atributos personalizados da pelada (`extra.drawAttributes`) já avaliados.
+ */
 export function normalizePlayerAttributes(
   raw: unknown,
-): Record<PlayerAttributeKey, number> {
-  const out = {} as Record<PlayerAttributeKey, number>;
+): Record<string, number> {
+  const out: Record<string, number> = {};
   const source =
-    raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+    raw && typeof raw === 'object' && !Array.isArray(raw)
+      ? (raw as Record<string, unknown>)
+      : {};
   for (const key of PLAYER_ATTRIBUTE_KEYS) {
     const v = source[key];
     out[key] =
       typeof v === 'number' && v >= 1 && v <= 10 ? Math.round(v) : 5;
+  }
+  let custom = 0;
+  for (const [key, v] of Object.entries(source)) {
+    if (key in out || key === 'score' || key === 'attributeScore') continue;
+    if (custom >= MAX_CUSTOM_ATTRIBUTES || !/^[a-z0-9-]{1,40}$/.test(key)) continue;
+    if (typeof v === 'number' && v >= 1 && v <= 10) {
+      out[key] = Math.round(v);
+      custom++;
+    }
   }
   return out;
 }
