@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { OAuthService } from 'angular-oauth2-oidc';
 import type { InicioDashboardView } from '../../core/inicio/inicio-dashboard.model';
@@ -209,6 +209,33 @@ describe('SorteioPartidaComponent §3.5', () => {
     expect(text).toContain('Time A');
     expect(text).toContain('Time B');
     expect(matchDrawSpy.getDraw).toHaveBeenCalledWith('pel-1', 'm1');
+  });
+
+  it('nota XOR atributos: sorteio e compartilhar sem nota quando a pelada pontua por atributos', () => {
+    const http = TestBed.inject(HttpTestingController);
+    expect(fixture.nativeElement.textContent).toContain('Nota 8');
+    for (const req of http.match((r) => r.url.endsWith('/peladas/pel-1/rules'))) {
+      req.flush({
+        peladaId: 'pel-1',
+        playersPerTeam: 6,
+        teamCount: 2,
+        modality: 'society',
+        goalkeeperMode: 'ROTATING',
+        fixedListOnly: false,
+        drawWeights: { useRating: false, useAttributes: true },
+        extra: {},
+      });
+    }
+    fixture.detectChanges();
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Ana');
+    expect(text).not.toContain('Nota 8');
+    fixture.componentInstance.openShareModal();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Ocultar notas');
+    const textarea = fixture.nativeElement.querySelector('#share-preview-text') as HTMLTextAreaElement;
+    expect(textarea.value).toContain('Ana');
+    expect(textarea.value).not.toMatch(/\b8\b/);
   });
 
   it('abre modal de compartilhar com texto sem notas (§3.5-SHARE)', () => {

@@ -146,6 +146,18 @@ describe('JogadoresListaComponent', () => {
     expect(text).toContain('Bruno GK');
   });
 
+  it('nota XOR atributos: elenco esconde a nota quando a pelada pontua por atributos', () => {
+    expect(fixture.nativeElement.querySelectorAll('.roster-row__rating').length).toBeGreaterThan(0);
+    fetchRulesSpy.and.returnValue(
+      of({ ...rulesApiDto, drawWeights: { useRating: false, useAttributes: true } }),
+    );
+    const f2 = TestBed.createComponent(JogadoresListaComponent);
+    f2.detectChanges();
+    expect(f2.nativeElement.textContent).toContain('Ana Silva');
+    expect(f2.nativeElement.querySelectorAll('.roster-row__rating').length).toBe(0);
+    f2.destroy();
+  });
+
   it('filtra por busca', () => {
     const input = fixture.nativeElement.querySelector(
       '#roster-search',

@@ -1,15 +1,14 @@
 import type { PeladaPlayerProfileDto } from './pelada-player-profile-api.model';
 import type { PlayerPaymentPlan } from './pelada-player-profile-api.model';
-import {
-  PLAYER_PROFILE_ATTRIBUTES,
-  type PlayerProfileAttributeKey,
-} from './player-profile.logic';
+import type { PlayerAttributeDef } from './player-attributes.catalog';
+import { PLAYER_PROFILE_ATTRIBUTES } from './player-profile.logic';
 
 export type PlayerProfileEditForm = {
   rating: number;
   tagsText: string;
   paymentPlan: PlayerPaymentPlan;
-  attributes: Record<PlayerProfileAttributeKey, number>;
+  /** Chave do atributo (ex.: `tecnica`, `visao-de-jogo`) → 1–10. */
+  attributes: Record<string, number>;
 };
 
 export type PatchPlayerProfileBody = {
@@ -25,9 +24,10 @@ export function editProfileButtonLabel(isOrganizador: boolean): string {
 
 export function profileToEditForm(
   profile: PeladaPlayerProfileDto,
+  attributeDefs: readonly PlayerAttributeDef[] = PLAYER_PROFILE_ATTRIBUTES,
 ): PlayerProfileEditForm {
-  const attributes = {} as Record<PlayerProfileAttributeKey, number>;
-  for (const { key } of PLAYER_PROFILE_ATTRIBUTES) {
+  const attributes: Record<string, number> = {};
+  for (const { key } of attributeDefs) {
     attributes[key] = clampAttribute(profile.attributes[key]);
   }
   return {
@@ -48,6 +48,8 @@ export function parseTagsText(text: string): string[] {
 export type BuildPatchFromFormOptions = {
   /** Só envia `tags` no PATCH quando o usuário alterou o campo (evita truncar elenco existente). */
   includeTags?: boolean;
+  /** Nota XOR atributos: manda só o que a pelada usa. Ausente = manda os dois. */
+  scoringMode?: 'rating' | 'attributes';
 };
 
 export function buildPatchFromForm(
@@ -55,10 +57,15 @@ export function buildPatchFromForm(
   isOrganizador: boolean,
   options: BuildPatchFromFormOptions = {},
 ): PatchPlayerProfileBody {
-  const base: PatchPlayerProfileBody = {
-    rating: clampRating(form.rating),
-    attributes: { ...form.attributes },
-  };
+  const base: PatchPlayerProfileBody = {};
+  if (options.scoringMode !== 'attributes') {
+    base.rating = clampRating(form.rating);
+  }
+  if (options.scoringMode !== 'rating') {
+    base.attributes = Object.fromEntries(
+      Object.entries(form.attributes).map(([k, v]) => [k, clampAttribute(v)]),
+    );
+  }
   if (options.includeTags) {
     base.tags = parseTagsText(form.tagsText);
   }

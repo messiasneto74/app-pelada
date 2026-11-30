@@ -34,8 +34,8 @@ describe('pelada rules form (3.2)', () => {
     );
   });
 
-  it('inclui usar atributos nos defaults (spec §3.2)', () => {
-    expect(DEFAULT_PELADA_RULES.drawUseAttributes).toBe(true);
+  it('padrão pontua por nota — atributos desligados (nota XOR atributos)', () => {
+    expect(DEFAULT_PELADA_RULES.drawUseAttributes).toBe(false);
   });
 
   it('desliga edição de perfil pelo jogador por padrão (história 27)', () => {
@@ -106,5 +106,15 @@ describe('pelada rules form (3.2)', () => {
     expect(mapPeladaRulesApiError({ status: 401 })).toContain('Sessão expirada');
     expect(mapPeladaRulesApiError({ status: 0 })).toContain('contactar a API');
     expect(mapPeladaRulesApiError({ status: 403 })).toContain('organizador');
+  });
+
+  it('pontuação por atributos exige pelo menos um atributo', () => {
+    const attrs = { ...DEFAULT_PELADA_RULES, ...scoringModeToFlags('attributes') };
+    expect(validatePeladaRulesForm(attrs)).toBeNull();
+    expect(validatePeladaRulesForm({ ...attrs, drawAttributes: [] })).toContain(
+      'pelo menos um atributo',
+    );
+    // Pontuação por nota ignora a lista de atributos.
+    expect(validatePeladaRulesForm({ ...DEFAULT_PELADA_RULES, drawAttributes: [] })).toBeNull();
   });
 });

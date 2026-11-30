@@ -13,6 +13,7 @@ import { PhotoStorageService } from '../storage/photo-storage.service';
 import {
   type PeladaRosterDto,
   canPatchPlayerProfile,
+  mergeAttributesPatchFirst,
   normalizePlayerAttributes,
   pickSelfEditPatch,
   resolveIsFixedListForWrite,
@@ -249,10 +250,9 @@ export class PeladaPlayersService {
 
     const attributes =
       patchDto.attributes !== undefined
-        ? normalizePlayerAttributes({
-            ...((existing.attributes as Record<string, unknown>) ?? {}),
-            ...patchDto.attributes,
-          })
+        ? normalizePlayerAttributes(
+            mergeAttributesPatchFirst(existing.attributes, patchDto.attributes),
+          )
         : undefined;
 
     let photoUrl: string | undefined;

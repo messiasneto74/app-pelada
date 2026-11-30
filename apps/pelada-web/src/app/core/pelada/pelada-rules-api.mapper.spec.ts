@@ -72,6 +72,7 @@ describe('pelada-rules-api.mapper', () => {
       drawUseRating: true,
       drawUseAttributes: true,
       drawUseStyleTags: false,
+      drawAttributes: ['Drible', ' drible ', 'Raça'],
       allowPlayerSelfEdit: true,
       summaryTemplate: 'Hoje foi animal!',
       customStyleTagsText: 'zagueiro de área, bate escanteio',
@@ -98,6 +99,31 @@ describe('pelada-rules-api.mapper', () => {
     expect(extra['tieBreak']).toBe('PENALTIS');
     expect(body['presenceMode']).toBe('NAME_LIST');
     expect(extra['waitlistSlots']).toBe(7);
+    expect(extra['drawAttributes']).toEqual(['Drible', 'Raça']);
+  });
+
+  it('atributos avaliados: API → formulário (vazio usa o padrão sugerido)', () => {
+    const base = {
+      peladaId: 'p1',
+      playersPerTeam: 6,
+      teamCount: 2,
+      modality: 'campo',
+      goalkeeperMode: 'ROTATING',
+      fixedListOnly: false,
+      drawWeights: { useRating: false, useAttributes: true },
+    };
+    expect(
+      peladaRulesFromApi({ ...base, extra: { drawAttributes: ['Drible', 'Raça'] } })
+        .drawAttributes,
+    ).toEqual(['Drible', 'Raça']);
+    expect(peladaRulesFromApi({ ...base, extra: {} }).drawAttributes).toEqual([
+      'Técnica',
+      'Força',
+      'Chute',
+      'Passe',
+      'Defesa',
+      'Velocidade',
+    ]);
   });
 
   it('issues #234 e #263 — presença, lista de espera e quem não pagou: API → formulário', () => {
