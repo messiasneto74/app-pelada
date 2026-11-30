@@ -1,0 +1,44 @@
+// Harness #276 — mais de 10 atributos: configurar, salvar, recarregar, perfil.
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const base = process.env.BASE ?? 'http://localhost:4300';
+const out = process.env.OUT ?? 'flow3';
+const b = await chromium.launch();
+const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+p.on('pageerror', (e) => { throw e; });
+await p.goto(`${base}/dev/avaliacao-atributos/regras`, { waitUntil: 'networkidle' });
+await p.getByRole('tab', { name: 'Atributos', exact: true }).click();
+const box = p.locator('[data-testid="draw-attributes"]');
+await box.waitFor();
+// Todas as 8 sugestões extras (6 padrão + 8 = 14) e mais 2 próprios = 16.
+for (const s of ['Drible','Finalização','Marcação','Resistência','Posicionamento','Cabeceio','Visão de jogo','Raça']) {
+  const btn = p.getByRole('button', { name: `+ ${s}` });
+  assert.equal(await btn.isDisabled(), false, `${s} desabilitado`);
+  await btn.dispatchEvent('click');
+}
+for (const c of ['Goleiro', 'Liderança']) {
+  await p.locator('#custom-attribute').fill(c);
+  await p.getByRole('button', { name: 'Adicionar', exact: true }).dispatchEvent('click');
+}
+assert.match(await box.innerText(), /Atributos avaliados \(16\)/);
+await box.screenshot({ path: `${out}/01-regras-16-atributos.png` });
+await p.getByRole('button', { name: /Salvar como padrão/ }).dispatchEvent('click');
+await p.waitForTimeout(500);
+await p.goto(`${base}/dev/avaliacao-atributos/regras`, { waitUntil: 'networkidle' });
+await box.waitFor();
+assert.match(await box.innerText(), /Atributos avaliados \(16\)/);
+await box.screenshot({ path: `${out}/02-regras-recarregada-16.png` });
+await p.goto(`${base}/dev/avaliacao-atributos/perfil`, { waitUntil: 'networkidle' });
+await p.getByRole('button', { name: /Editar perfil/ }).dispatchEvent('click');
+assert.equal(await p.locator('.attr-range').count(), 16);
+await p.locator('#attr-lideranca').fill('8');
+await p.getByRole('button', { name: /Salvar perfil/ }).dispatchEvent('click');
+await p.waitForTimeout(300);
+await p.reload({ waitUntil: 'networkidle' });
+const text = await p.locator('app-jogador-perfil').innerText();
+assert.match(text, /Liderança\s*8\/10/);
+assert.match(text, /Goleiro/);
+await p.screenshot({ path: `${out}/03-perfil-16-atributos.png`, fullPage: true });
+console.log('OK — fluxo #276 (16 atributos) completo');
+await b.close();
