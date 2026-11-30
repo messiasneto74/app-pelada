@@ -42,6 +42,10 @@ export class MeController {
   @Patch('me')
   @UseGuards(JwtAuthGuard)
   async patchMe(@CurrentUser() user: AuthUserPayload, @Body() body: PatchMeDto) {
+    // Issue #235 — telefone de outra conta: recusa antes de mexer em qualquer coisa.
+    if (body.phone !== undefined) {
+      await this.meService.assertPhoneAvailable(user, body.phone);
+    }
     // Issue #226 — nome vai pro Keycloak e pros jogadores vinculados.
     if (body.name !== undefined) {
       await this.profile.updateName(user, body.name);

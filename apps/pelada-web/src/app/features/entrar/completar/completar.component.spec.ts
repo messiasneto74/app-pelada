@@ -41,6 +41,18 @@ describe('Completar cadastro — mensagens (issue #221)', () => {
       expect(fixture.componentInstance.error()).not.toContain('API');
     });
 
+    it('#235 número de outra conta (409): mostra o motivo', async () => {
+      const msg =
+        'Este telefone já está cadastrado em outra conta. Use outro número ou entre na conta que já usa esse telefone.';
+      auth.patchMe.and.returnValue(
+        Promise.reject(new HttpErrorResponse({ status: 409, error: { message: msg } })),
+      );
+      fixture.componentInstance.phone = '11 98888-7777';
+      await fixture.componentInstance.submit();
+      expect(fixture.componentInstance.error()).toBe(msg);
+      expect(auth.continueAfterLogin).not.toHaveBeenCalled();
+    });
+
     it('falha de rede: pede pra tentar de novo, sem citar "API"', async () => {
       auth.patchMe.and.returnValue(Promise.reject(new HttpErrorResponse({ status: 0 })));
       fixture.componentInstance.phone = '11999990000';
