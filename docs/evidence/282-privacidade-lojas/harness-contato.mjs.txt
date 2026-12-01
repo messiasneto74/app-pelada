@@ -1,0 +1,18 @@
+// Evidência #282 (2ª rodada): páginas com contato preenchido, renderizadas direto do arquivo.
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const pub = resolve(process.env.PUB ?? 'apps/pelada-web/public');
+const out = process.env.OUT ?? 'flow';
+const b = await chromium.launch();
+const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+for (const [i, f] of [[4, 'privacidade'], [5, 'excluir-conta']]) {
+  await p.goto(`file://${pub}/${f}.html`);
+  const mail = p.getByRole('link', { name: 'netomessias74@gmail.com' }).first();
+  assert.ok(await mail.count());
+  await mail.scrollIntoViewIfNeeded();
+  await p.screenshot({ path: `${out}/0${i}-${f}-contato.png` });
+}
+console.log('OK — contato preenchido nas duas páginas');
+await b.close();
