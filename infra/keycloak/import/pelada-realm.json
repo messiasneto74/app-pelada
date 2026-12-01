@@ -1,7 +1,7 @@
 {
   "realm": "pelada",
   "enabled": true,
-  "displayName": "Pelada",
+  "displayName": "VamoPlay",
   "registrationAllowed": false,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
@@ -24,7 +24,7 @@
       "directAccessGrantsEnabled": true,
       "serviceAccountsEnabled": false,
       "frontchannelLogout": true,
-      "redirectUris": ["http://localhost:4200/*", "com.pelada.app://callback"],
+      "redirectUris": ["http://localhost:4200/*", "com.messiasneto.vamoplay://callback"],
       "webOrigins": [
         "http://localhost:4200",
         "http://localhost",

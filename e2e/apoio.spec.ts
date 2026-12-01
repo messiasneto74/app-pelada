@@ -5,7 +5,7 @@ import { loginAndOpenShell } from './helpers/shell-ready';
  * Issue #274 — fluxo real logado: aba "Apoiar" da barra de baixo → /apoie (QR + copia e cola).
  * Usa o Pix fictício de `environment.development.ts`. Screenshots 390×844 em `test-results/apoio/`.
  */
-test.describe('E2E — Apoie o Resenha (#274)', () => {
+test.describe('E2E — Apoie o VamoPlay (#274)', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test('aba Apoiar leva à tela de apoio com QR Pix e copia o código', async ({ page, context }, testInfo) => {
@@ -19,6 +19,7 @@ test.describe('E2E — Apoie o Resenha (#274)', () => {
 
     await apoiar.click({ force: true });
     await expect(page).toHaveURL(/\/apoie$/);
+    await expect(page.getByText('Apoie o VamoPlay').first()).toBeVisible();
     await expect(page.locator('pelada-qr-code svg')).toBeVisible();
     await expect(page.getByText('não libera recursos')).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('2-apoie-qr-390.png') });

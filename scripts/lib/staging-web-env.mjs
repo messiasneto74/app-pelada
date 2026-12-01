@@ -17,7 +17,7 @@ export function resolveStagingWebEnvFromProcess(env = process.env) {
   if (missing.length > 0) {
     throw new Error(`Variáveis obrigatórias ausentes: ${missing.join(', ')}`);
   }
-  // Apoio voluntário via Pix (opcional): sem as três variáveis, a tela "Apoie o Resenha" fica escondida.
+  // Apoio voluntário via Pix (opcional): sem as três variáveis, a tela "Apoie o VamoPlay" fica escondida.
   const apoio = {
     pixKey: (env.PELADA_APOIO_PIX_KEY ?? '').trim(),
     pixName: (env.PELADA_APOIO_PIX_NAME ?? '').trim(),

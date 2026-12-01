@@ -3,6 +3,14 @@
 Copiar estas respostas nos formulários do Play Console e do App Store Connect. Elas batem com
 `apps/pelada-web/public/privacidade.html`; se o app mudar o que coleta, atualize os três juntos.
 
+## Identidade do app
+
+| Campo | Valor |
+|---|---|
+| Nome do app (Play e App Store) | VamoPlay |
+| ID do pacote (Android `applicationId` / iOS bundle id) | `com.messiasneto.vamoplay` (não muda depois de publicado) |
+| Deep link do login nativo | `com.messiasneto.vamoplay://callback` (cadastrar em "Valid redirect URIs" do client `pelada-web` no Keycloak de produção) |
+
 ## URLs
 
 | Campo | URL |

@@ -1,4 +1,4 @@
-package com.pelada.app;
+package com.messiasneto.vamoplay;
 
 import android.os.Bundle;
 import android.webkit.WebSettings;

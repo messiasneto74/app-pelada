@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Pelada</string>
-    <string name="title_activity_main">Pelada</string>
-    <string name="package_name">com.pelada.app</string>
-    <string name="custom_url_scheme">com.pelada.app</string>
+    <string name="app_name">VamoPlay</string>
+    <string name="title_activity_main">VamoPlay</string>
+    <string name="package_name">com.messiasneto.vamoplay</string>
+    <string name="custom_url_scheme">com.messiasneto.vamoplay</string>
 </resources>

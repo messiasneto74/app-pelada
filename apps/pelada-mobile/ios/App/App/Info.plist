@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>Pelada</string>
+        <string>VamoPlay</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -49,10 +49,10 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.pelada.app</string>
+			<string>com.messiasneto.vamoplay</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>com.pelada.app</string>
+				<string>com.messiasneto.vamoplay</string>
 			</array>
 		</dict>
 	</array>

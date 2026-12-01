@@ -223,7 +223,7 @@ describe('AuthService — deep link nativo (Capacitor)', () => {
     expect(nativeBridge.onAppUrlOpen).toHaveBeenCalledWith(jasmine.any(Function));
 
     appUrlOpenCallback?.({
-      url: 'com.pelada.app://callback?code=abc123&state=xyz',
+      url: 'com.messiasneto.vamoplay://callback?code=abc123&state=xyz',
     });
     await Promise.resolve();
     await Promise.resolve();
@@ -237,7 +237,7 @@ describe('AuthService — deep link nativo (Capacitor)', () => {
 
   it('ignora URLs que não são o callback OIDC', async () => {
     await service.init();
-    appUrlOpenCallback?.({ url: 'com.pelada.app://outra-coisa' });
+    appUrlOpenCallback?.({ url: 'com.messiasneto.vamoplay://outra-coisa' });
     await Promise.resolve();
     expect(oauth.tryLoginCodeFlow).not.toHaveBeenCalled();
   });

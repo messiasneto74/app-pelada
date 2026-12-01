@@ -19,5 +19,5 @@ npm.cmd run cap:open:android
 
 ```bash
 cd apps/pelada-mobile/android
-./gradlew connectedDebugAndroidTest   # valida package com.pelada.app
+./gradlew connectedDebugAndroidTest   # valida package com.messiasneto.vamoplay
 ```

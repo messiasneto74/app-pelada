@@ -45,6 +45,16 @@ describe('EntrarComponent (UX-AUTH)', () => {
     fixture.detectChanges();
   });
 
+  it('mostra o nome do app (VamoPlay) e não cita Keycloak no cadastro (#286)', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('VamoPlay');
+    component.setMode('register');
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Crie sua conta no VamoPlay');
+    expect(el.textContent).not.toContain('Keycloak');
+    expect(el.textContent).not.toContain('Resenha');
+  });
+
   it('login com senha curta chama Keycloak (sem corte de 8 no cliente)', async () => {
     component.setMode('login');
     component.email = 'dev@pelada.local';
