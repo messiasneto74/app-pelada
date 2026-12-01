@@ -4,7 +4,7 @@ import { DEMO_PELADA_NAME, nextWeekdayAt20, REVIEW_PLAYERS, reviewPassword, seed
 /** API falsa com estado: lembra pelada, elenco, partida e presença entre rodadas. */
 function fakeApi({ existing = [], failOn } = {}) {
   const calls = [];
-  const state = { peladas: [...existing], players: [], match: null, confirmed: new Set() };
+  const state = { peladas: [...existing], players: [], match: null, confirmed: new Set(), listClosed: false };
   const fetchFn = vi.fn(async (url, init = {}) => {
     const method = init.method ?? 'GET';
     calls.push({ url, method, body: init.body });
@@ -30,7 +30,11 @@ function fakeApi({ existing = [], failOn } = {}) {
       state.match = { id: 'm1' };
       return json(201, state.match);
     }
+    if (url.endsWith('/attendance')) {
+      return json(200, { listClosed: state.listClosed, entries: [...state.confirmed].map((playerId) => ({ playerId, status: 'CONFIRMED' })) });
+    }
     if (url.includes('/attendance/')) {
+      if (state.listClosed) return json(400, { message: 'Lista fechada.' });
       state.confirmed.add(url.split('/').pop());
       return json(200, {});
     }
@@ -82,6 +86,16 @@ describe('seedReviewAccount (#284)', () => {
     expect(state.peladas).toHaveLength(1);
     expect(state.players.map((p) => p.displayName)).toEqual(REVIEW_PLAYERS.map(([n]) => n));
     expect(state.confirmed.size).toBe(10);
+  });
+
+  it('lista já fechada ou sorteada: rodar de novo não mexe na presença', async () => {
+    const { fetchFn, calls, state } = fakeApi();
+    await seedReviewAccount({ ...base, fetchFn });
+    state.listClosed = true;
+    calls.length = 0;
+    const r = await seedReviewAccount({ ...base, fetchFn });
+    expect(r).toMatchObject({ created: false });
+    expect(calls.some((c) => c.method === 'PATCH' && c.url.includes('/attendance/'))).toBe(false);
   });
 
   it('conta que já participa de outra pelada ganha a de demonstração mesmo assim', async () => {

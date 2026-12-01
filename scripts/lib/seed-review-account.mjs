@@ -116,13 +116,24 @@ export async function seedReviewAccount(deps) {
     matchId = match.id;
     created = true;
   }
-  // Marcar CONFIRMED de novo não muda nada: é seguro repetir em toda rodada.
-  for (const p of players.slice(0, 10)) {
-    await requestJson(fetchFn, `${base}/matches/${matchId}/attendance/${p.id}`, {
-      method: 'PATCH',
-      token,
-      body: JSON.stringify({ status: 'CONFIRMED' }),
-    });
+  // Lista já fechada ou sorteada (o revisor seguiu o roteiro): a API recusa
+  // mexer em presença, e a demonstração já está pronta. Fica como está.
+  const attendance = await requestJson(fetchFn, `${base}/matches/${matchId}/attendance`, { token });
+  if (attendance?.listClosed) {
+    log('  partida com lista fechada: presença mantida como está');
+  } else {
+    const confirmed = new Set(
+      (attendance?.entries ?? []).filter((e) => e.status === 'CONFIRMED').map((e) => e.playerId),
+    );
+    for (const p of players.slice(0, 10)) {
+      if (confirmed.has(p.id)) continue;
+      await requestJson(fetchFn, `${base}/matches/${matchId}/attendance/${p.id}`, {
+        method: 'PATCH',
+        token,
+        body: JSON.stringify({ status: 'CONFIRMED' }),
+      });
+      created = true;
+    }
   }
   log('  partida marcada com 10 confirmados');
   if (!created) log('  a demonstração já estava completa: nada a criar.');

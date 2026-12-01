@@ -132,6 +132,18 @@ if (runHarness) {
       ).toBe(10);
     }, 60_000);
 
+    it('lista fechada ou sorteada pelo revisor: rodar de novo não falha nem mexe na presença', async () => {
+      await seed('Senha-Revisao9!');
+      for (const status of ['LIST_CLOSED', 'DRAWN'] as const) {
+        await prisma.match.updateMany({ data: { status } });
+        const again = await seed('Senha-Revisao9!');
+        expect(again.stdout).toContain('lista fechada');
+        const match = await prisma.match.findFirstOrThrow();
+        expect(match.status).toBe(status);
+        expect(await prisma.matchAttendance.count({ where: { matchId: match.id, status: 'CONFIRMED' } })).toBe(10);
+      }
+    }, 60_000);
+
     it('rerun com outra senha falha com a explicação', async () => {
       await seed('Senha-Revisao9!');
       await expect(seed('Outra-Senha9!')).rejects.toMatchObject({
