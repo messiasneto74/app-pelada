@@ -8,6 +8,7 @@ import {
   mapRegisterError,
 } from '../../auth/auth.service';
 import { nativeBridge } from '../../auth/native-bridge';
+import { environment } from '../../../environments/environment';
 import { PeladaButtonComponent } from '../../ui/button.component';
 import { PeladaFieldComponent } from '../../ui/field.component';
 import { PeladaInputDirective } from '../../ui/input.directive';
@@ -149,6 +150,24 @@ type EntrarMode = 'login' | 'register';
         >
           {{ googleSubmitting() ? 'Abrindo o Google…' : 'Entrar com Google' }}
         </button>
+
+        @if (appleEnabled) {
+          <!-- Issue #283 — Sign in with Apple (botão preto, padrão da Apple). -->
+          <button
+            type="button"
+            class="apple-btn"
+            [disabled]="appleSubmitting()"
+            (click)="loginWithApple()"
+          >
+            <svg aria-hidden="true" viewBox="0 0 814 1000" width="16" height="19">
+              <path
+                fill="currentColor"
+                d="M788 341c-6 4-102 58-102 178 0 139 122 188 126 189-1 3-19 67-64 132-40 57-82 114-145 114s-79-37-152-37c-71 0-96 38-154 38s-98-53-145-118C98 760 50 629 50 504c0-200 130-306 258-306 68 0 125 45 168 45 41 0 105-48 182-48 30 0 135 3 130 146zM554 156c31-37 54-89 54-140 0-7-1-14-2-20-51 2-112 34-149 76-28 32-55 84-55 136 0 8 1 16 2 18 3 1 9 1 14 1 46 0 103-31 136-71z"
+              />
+            </svg>
+            {{ appleSubmitting() ? 'Abrindo a Apple…' : 'Entrar com Apple' }}
+          </button>
+        }
       }
 
       <p class="hint pelada-muted">
@@ -186,6 +205,26 @@ type EntrarMode = 'login' | 'register';
         flex-direction: column;
         gap: var(--pelada-space-4);
       }
+      .apple-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--pelada-space-2);
+        width: 100%;
+        min-height: var(--pelada-touch-min);
+        margin-top: var(--pelada-space-2);
+        border: none;
+        border-radius: var(--pelada-radius-md);
+        background: #000;
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .apple-btn:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
       .divider {
         display: flex;
         align-items: center;
@@ -210,6 +249,9 @@ export class EntrarComponent implements OnInit {
   readonly loading = signal(true);
   readonly submitting = signal(false);
   readonly googleSubmitting = signal(false);
+  readonly appleSubmitting = signal(false);
+  /** Lido do environment; sem o provedor Apple no Keycloak o botão fica escondido. */
+  appleEnabled = environment.loginProviders?.apple === true;
   readonly error = signal<string | null>(null);
   readonly fieldError = signal<string | null>(null);
   readonly mode = signal<EntrarMode>('login');
@@ -241,12 +283,13 @@ export class EntrarComponent implements OnInit {
     }
     this.appActiveListenerBound = true;
     nativeBridge.onAppActive((state) => {
-      if (!state.isActive || !this.googleSubmitting()) {
+      if (!state.isActive || !(this.googleSubmitting() || this.appleSubmitting())) {
         return;
       }
       setTimeout(() => {
-        if (this.googleSubmitting() && !this.auth.isLoggedIn()) {
+        if (!this.auth.isLoggedIn()) {
           this.googleSubmitting.set(false);
+          this.appleSubmitting.set(false);
         }
       }, GOOGLE_CANCEL_GRACE_MS);
     });
@@ -313,6 +356,18 @@ export class EntrarComponent implements OnInit {
     }
     // Em caso de sucesso, a navegação sai da tela (redirect/navegador externo);
     // não há "finally" que reseta o estado aqui.
+  }
+
+  /** Issue #283 — Sign in with Apple via Keycloak. */
+  async loginWithApple(): Promise<void> {
+    this.error.set(null);
+    this.appleSubmitting.set(true);
+    try {
+      await this.auth.loginWithApple();
+    } catch {
+      this.error.set('Não foi possível abrir o login da Apple. Tente novamente.');
+      this.appleSubmitting.set(false);
+    }
   }
 
   async continue(): Promise<void> {

@@ -154,6 +154,11 @@ describe('AuthService.loginWithPassword', () => {
     await service.loginWithGoogle();
     expect(oauth.initLoginFlow).toHaveBeenCalledWith('', { kc_idp_hint: 'google' });
   });
+
+  it('loginWithApple inicia o code flow com kc_idp_hint=apple (#283)', async () => {
+    await service.loginWithApple();
+    expect(oauth.initLoginFlow).toHaveBeenCalledWith('', { kc_idp_hint: 'apple' });
+  });
 });
 
 describe('AuthService — deep link nativo (Capacitor)', () => {

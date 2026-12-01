@@ -9,4 +9,6 @@ export const environment = {
   },
   /** Pix fictício de apoio só para dev/E2E (tela "Apoie o Resenha"); produção usa PELADA_APOIO_PIX_*. */
   apoio: { pixKey: 'apoio@pelada.local', pixName: 'Resenha Dev', pixCity: 'Recife' },
+  /** Issue #283 — mostra "Entrar com Apple" no dev (precisa do provedor `apple` no Keycloak local para concluir). */
+  loginProviders: { apple: true },
 };

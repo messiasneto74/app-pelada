@@ -120,6 +120,14 @@ export class KeycloakAdminClient {
   }
 
   /**
+   * Issue #280 — apaga a conta no Keycloak (some também o vínculo com o Google).
+   * 404 = já não existe: conta como apagada.
+   */
+  async deleteUser(sub: string): Promise<void> {
+    await this.adminRequest(`/${encodeURIComponent(sub)}`, 'DELETE', undefined, [404]);
+  }
+
+  /**
    * Issue #226 — confere a senha atual tentando um login (password grant) no
    * client público do app. `false` = senha errada; erro = IdP indisponível.
    */
@@ -157,7 +165,12 @@ export class KeycloakAdminClient {
     throw new ServiceUnavailableException('Keycloak indisponível. Tente novamente.');
   }
 
-  private async adminRequest(path: string, method: 'PUT', body: unknown): Promise<void> {
+  private async adminRequest(
+    path: string,
+    method: 'PUT' | 'DELETE',
+    body: unknown,
+    okStatuses: number[] = [],
+  ): Promise<void> {
     const baseUrl = this.config.get<string>('KEYCLOAK_URL')?.trim();
     const realm = this.config.get<string>('KEYCLOAK_REALM')?.trim() || 'pelada';
     const adminUser = this.config.get<string>('KEYCLOAK_ADMIN')?.trim();
@@ -172,12 +185,12 @@ export class KeycloakAdminClient {
       response = await fetch(`${usersUrl}${path}`, {
         method,
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
     } catch {
       throw new ServiceUnavailableException('Não foi possível contactar o Keycloak.');
     }
-    if (!response.ok) {
+    if (!response.ok && !okStatuses.includes(response.status)) {
       throw new ServiceUnavailableException(
         'O Keycloak recusou a alteração da conta. Tente novamente mais tarde.',
       );

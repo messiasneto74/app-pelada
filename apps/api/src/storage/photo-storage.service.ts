@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, unlink, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
@@ -46,6 +46,21 @@ export class PhotoStorageService {
   /** Issue #226 — foto da conta (Meu perfil). */
   async saveUserPhoto(userId: string, file: Express.Multer.File): Promise<string> {
     return this.savePhoto(`user-${userId}`, file);
+  }
+
+  /** Issue #280 — apaga do disco as fotos da conta (exclusão de conta). */
+  async deleteUserPhotos(userId: string): Promise<void> {
+    const dir = this.resolveUploadDir();
+    let names: string[];
+    try {
+      names = await readdir(dir);
+    } catch {
+      return;
+    }
+    const prefix = `user-${userId}-`;
+    await Promise.all(
+      names.filter((n) => n.startsWith(prefix)).map((n) => unlink(join(dir, n)).catch(() => undefined)),
+    );
   }
 
   private async savePhoto(prefix: string, file: Express.Multer.File): Promise<string> {

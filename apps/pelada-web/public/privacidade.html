@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#173d32" />
-    <title>Política de privacidade — Pelada</title>
+    <title>Política de privacidade</title>
     <style>
       body {
         font-family: 'DM Sans', system-ui, sans-serif;
@@ -30,47 +30,76 @@
         padding: 8px;
         text-align: left;
       }
+          h2 { color: #173d32; margin-top: 2rem; }
+      .pendente { background: #fff3c4; padding: 0 4px; border-radius: 4px; }
+      footer { margin-top: 2.5rem; font-size: 0.875rem; color: #5b6660; }
     </style>
   </head>
   <body>
+    <p><a class="voltar" href="/perfil" onclick="if (history.length > 1) { history.back(); return false; }">← Voltar</a></p>
     <h1>Política de privacidade</h1>
+    <p>Última atualização: 1º de dezembro de 2026.</p>
     <p>
-      O app <strong>Pelada</strong> organiza partidas, presença e sorteio de times. Não vendemos dados
-      pessoais.
+      Este app ajuda grupos de futebol amador ("peladas") a organizar partidas, lista de presença,
+      sorteio de times e o caixa da pelada. Esta política explica quais dados pessoais tratamos, para
+      quê e como você pode exercer seus direitos, conforme a Lei Geral de Proteção de Dados (LGPD, Lei
+      13.709/2018).
     </p>
-    <h2>Dados coletados</h2>
+    <p>Responsável pelo tratamento (controlador): <span class="pendente" data-campo="responsavel">[responsável pelos dados]</span>. Contato: <span class="pendente" data-campo="contato-email">[e-mail de contato]</span>.</p>
+
+    <h2>Dados que coletamos</h2>
     <table>
-      <tr>
-        <th>Dado</th>
-        <th>Finalidade</th>
-      </tr>
-      <tr>
-        <td>Conta (nome, e-mail) via Keycloak</td>
-        <td>Login e identificação</td>
-      </tr>
-      <tr>
-        <td>Telefone (quando solicitado)</td>
-        <td>Contato do organizador</td>
-      </tr>
-      <tr>
-        <td>Pelada, jogadores, partidas</td>
-        <td>Funcionalidade do app</td>
-      </tr>
-      <tr>
-        <td>Fotos enviadas</td>
-        <td>Exibição no elenco</td>
-      </tr>
+      <tr><th>Dado</th><th>De onde vem</th><th>Para quê</th></tr>
+      <tr><td>Nome e e-mail</td><td>Cadastro com e-mail e senha, ou login com Google ou Apple</td><td>Criar e identificar sua conta, mostrar seu nome no elenco</td></tr>
+      <tr><td>Telefone</td><td>Você informa no cadastro ou no perfil</td><td>Contato entre organizador e jogadores; evitar contas duplicadas</td></tr>
+      <tr><td>Foto de perfil (opcional)</td><td>Você envia</td><td>Exibir no seu perfil e no elenco das suas peladas</td></tr>
+      <tr><td>Dados das peladas</td><td>Você ou o organizador cadastram</td><td>Elenco, posições, avaliações de habilidade, presença, sorteios, placares e regras da pelada</td></tr>
+      <tr><td>Registros do caixa</td><td>O organizador cadastra</td><td>Controlar quem pagou a mensalidade ou a diária. O app não processa pagamentos</td></tr>
+      <tr><td>Dados técnicos</td><td>Automático, ao usar o app</td><td>Registros do servidor (endereço IP, data e hora) para segurança e correção de erros</td></tr>
     </table>
     <p>
-      Dados ficam na API e PostgreSQL do operador. Autenticação via OpenID Connect (Keycloak); a API
-      valida JWT e não armazena senhas do IdP no app.
+      Não usamos publicidade, não rastreamos você em outros apps ou sites e não vendemos dados
+      pessoais. A senha fica apenas no serviço de login (Keycloak), guardada de forma criptografada.
     </p>
+
+    <h2>Com quem os dados são compartilhados</h2>
+    <ul>
+      <li><strong>Membros das suas peladas</strong> veem seu nome, foto, presença e, quando o organizador permite, avaliações e registros do caixa daquela pelada.</li>
+      <li><strong>Google ou Apple</strong>, só se você escolher entrar com essas contas (eles confirmam sua identidade).</li>
+      <li><strong>Prestadores de infraestrutura</strong>: rede e proteção (Cloudflare) e envio de e-mails de convite (SendGrid). Eles tratam os dados só para prestar o serviço.</li>
+      <li><strong>Autoridades</strong>, quando a lei exigir.</li>
+    </ul>
+
+    <h2>Base legal</h2>
     <p>
-      Versão completa e contato: ver
-      <a href="https://github.com/messiasneto74/app-pelada/blob/main/docs/privacidade-mvp.md"
-        >documentação no repositório</a
-      >
-      e e-mail de suporte configurado na ficha da loja após deploy staging.
+      Tratamos os dados para executar o serviço que você pediu ao criar a conta (art. 7º, V, da LGPD)
+      e, para os registros técnicos de segurança, por legítimo interesse (art. 7º, IX).
     </p>
+
+    <h2>Por quanto tempo guardamos</h2>
+    <p>
+      Enquanto sua conta existir. Ao excluir a conta, apagamos seus dados de cadastro e o login
+      imediatamente. Registros técnicos do servidor são descartados em até 90 dias.
+    </p>
+
+    <h2>Seus direitos e como excluir a conta</h2>
+    <p>
+      Você pode acessar e corrigir seus dados em <strong>Meu perfil</strong>. Para excluir a conta, vá em
+      <strong>Meu perfil → Excluir minha conta</strong>. Veja os detalhes e outras formas de pedir na
+      página <a href="/excluir-conta.html">Excluir conta</a>. Para qualquer outro pedido (cópia dos
+      dados, dúvidas, revogar consentimento), escreva para <span class="pendente" data-campo="contato-email">[e-mail de contato]</span>.
+    </p>
+
+    <h2>Crianças</h2>
+    <p>O app não é direcionado a menores de 13 anos e não coleta dados deles de propósito.</p>
+
+    <h2>Segurança</h2>
+    <p>
+      A comunicação com o app usa HTTPS. O acesso aos dados de cada pelada é limitado aos membros dela.
+    </p>
+
+    <h2>Mudanças nesta política</h2>
+    <p>Avisaremos no app quando houver mudança importante. A data no topo mostra a última versão.</p>
+    <footer>Dúvidas: <span class="pendente" data-campo="contato-email">[e-mail de contato]</span></footer>
   </body>
 </html>

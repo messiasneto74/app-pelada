@@ -254,6 +254,15 @@ export class AuthService {
     this.oauth.initLoginFlow('', { kc_idp_hint: 'google' });
   }
 
+  /**
+   * Issue #283 — Sign in with Apple (exigido pela App Store ao lado do Google),
+   * pelo provedor `apple` do Keycloak (extensão apple-identity-provider).
+   */
+  async loginWithApple(): Promise<void> {
+    await this.ensureDiscovery();
+    this.oauth.initLoginFlow('', { kc_idp_hint: 'apple' });
+  }
+
   /** @deprecated Use {@link loginWithPassword} ou {@link loginWithRedirect}. */
   login(): void {
     this.loginWithRedirect();

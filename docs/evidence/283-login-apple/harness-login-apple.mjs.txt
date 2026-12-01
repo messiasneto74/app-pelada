@@ -1,0 +1,31 @@
+// Harness #283 — /entrar com "Entrar com Apple" (environment.development: apple ligado).
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const base = process.env.BASE ?? 'http://localhost:4300';
+const out = process.env.OUT ?? 'flow';
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+let authUrl = null;
+await ctx.route('http://localhost:8080/**', (route) => {
+  const u = route.request().url();
+  if (u.includes('.well-known/openid-configuration')) {
+    const iss = 'http://localhost:8080/realms/pelada';
+    return route.fulfill({ json: { issuer: iss, authorization_endpoint: `${iss}/protocol/openid-connect/auth`, token_endpoint: `${iss}/protocol/openid-connect/token`, jwks_uri: `${iss}/protocol/openid-connect/certs`, end_session_endpoint: `${iss}/protocol/openid-connect/logout` } });
+  }
+  if (u.includes('/certs')) return route.fulfill({ json: { keys: [] } });
+  if (u.includes('/protocol/openid-connect/auth')) { authUrl = u; return route.fulfill({ contentType: 'text/html', body: '<h1>Keycloak → Apple</h1>' }); }
+  return route.fulfill({ json: {} });
+});
+await ctx.route('http://localhost:3000/**', (r) => r.fulfill({ status: 401, json: {} }));
+const p = await ctx.newPage();
+await p.goto(`${base}/entrar`, { waitUntil: 'networkidle' });
+const apple = p.getByRole('button', { name: 'Entrar com Apple' });
+await apple.waitFor();
+await apple.scrollIntoViewIfNeeded();
+await p.screenshot({ path: `${out}/01-entrar-com-apple.png` });
+await apple.dispatchEvent('click');
+await p.waitForURL(/openid-connect\/auth/, { timeout: 15000 });
+assert.match(authUrl, /kc_idp_hint=apple/);
+console.log('OK — fluxo #283: botão Apple abre o Keycloak com kc_idp_hint=apple');
+await b.close();

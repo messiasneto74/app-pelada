@@ -15,10 +15,13 @@ describe('EntrarComponent (UX-AUTH)', () => {
     loginWithPassword: jasmine.createSpy('loginWithPassword').and.resolveTo(undefined),
     registerAccount: jasmine.createSpy('registerAccount').and.resolveTo(undefined),
     loginWithGoogle: jasmine.createSpy('loginWithGoogle').and.resolveTo(undefined),
+    loginWithApple: jasmine.createSpy('loginWithApple').and.resolveTo(undefined),
     logout: jasmine.createSpy('logout'),
   };
 
   beforeEach(async () => {
+    auth.loginWithApple.calls.reset();
+    auth.loginWithApple.and.resolveTo(undefined);
     auth.init.calls.reset();
     auth.isLoggedIn.calls.reset();
     auth.continueAfterLogin.calls.reset();
@@ -101,6 +104,31 @@ describe('EntrarComponent (UX-AUTH)', () => {
     expect(component.error()).toBeNull();
   });
 
+  it('"Entrar com Apple" só aparece com o provedor ligado e chama loginWithApple (#283)', async () => {
+    const appleBtn = () =>
+      Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).find(
+        (b) => b.textContent?.includes('Entrar com Apple'),
+      );
+    expect(appleBtn()).toBeUndefined(); // environment.ts (produção): apple desligado
+    component.appleEnabled = true;
+    fixture.detectChanges();
+    const btn = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).find(
+      (b) => b.textContent?.includes('Entrar com Apple'),
+    );
+    expect(btn).toBeTruthy();
+    btn!.click();
+    await fixture.whenStable();
+    expect(auth.loginWithApple).toHaveBeenCalledTimes(1);
+    expect(component.appleSubmitting()).toBe(true);
+  });
+
+  it('erro ao abrir a Apple mostra mensagem e libera o botão (#283)', async () => {
+    auth.loginWithApple.and.rejectWith(new Error('boom'));
+    await component.loginWithApple();
+    expect(component.error()).toMatch(/Apple/);
+    expect(component.appleSubmitting()).toBe(false);
+  });
+
   it('erro ao abrir o Google mostra mensagem e libera o botão', async () => {
     auth.loginWithGoogle.and.rejectWith(new Error('boom'));
     await component.loginWithGoogle();
@@ -121,6 +149,7 @@ describe('EntrarComponent — app nativo cancela o login do Google', () => {
     loginWithPassword: jasmine.createSpy('loginWithPassword').and.resolveTo(undefined),
     registerAccount: jasmine.createSpy('registerAccount').and.resolveTo(undefined),
     loginWithGoogle: jasmine.createSpy('loginWithGoogle').and.resolveTo(undefined),
+    loginWithApple: jasmine.createSpy('loginWithApple').and.resolveTo(undefined),
     logout: jasmine.createSpy('logout'),
   };
 
@@ -166,5 +195,13 @@ describe('EntrarComponent — app nativo cancela o login do Google', () => {
     tick(1500);
 
     expect(component.googleSubmitting()).toBe(true);
+  }));
+
+  it('Apple: libera o botão quando o navegador do sistema é fechado sem concluir (#283)', fakeAsync(() => {
+    void component.loginWithApple();
+    expect(component.appleSubmitting()).toBe(true);
+    appActiveCallback?.({ isActive: true });
+    tick(1500);
+    expect(component.appleSubmitting()).toBe(false);
   }));
 });

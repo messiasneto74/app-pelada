@@ -31,6 +31,11 @@ export class MeProfileApiService {
     return firstValueFrom(this.http.delete<void>(`${this.base}/peladas/${peladaId}/membership`));
   }
 
+  /** Issue #280 — exclui a conta (banco + Keycloak). */
+  deleteAccount(): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.base}/me`));
+  }
+
   /** Fotos exigem login (/uploads) — baixa com o token e devolve um blob: URL. */
   async loadPhotoBlobUrl(url: string): Promise<string> {
     const blob = await firstValueFrom(this.http.get(url, { responseType: 'blob' }));

@@ -20,4 +20,5 @@ export const environment = {
     realm: 'pelada',
     clientId: 'pelada-web',
   },
+  loginProviders: { apple: true },
 };
