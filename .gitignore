@@ -39,3 +39,6 @@ apps/pelada-mobile/android/local.properties
 apps/pelada-mobile/android/.idea/
 apps/pelada-mobile/ios/App/Pods/
 apps/pelada-mobile/ios/DerivedData/
+
+# Extensões do Keycloak baixadas por scripts/keycloak-apple-provider.mjs
+infra/keycloak/providers/*.jar

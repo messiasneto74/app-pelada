@@ -8,4 +8,6 @@ export const environment = {
   },
   /** Apoio voluntário via Pix — preenchido no build (PELADA_APOIO_PIX_*); vazio esconde a tela. */
   apoio: { pixKey: '', pixName: '', pixCity: '' },
+  /** Issue #283 — "Entrar com Apple" só aparece com o provedor Apple configurado no Keycloak (PELADA_LOGIN_APPLE=1). */
+  loginProviders: { apple: false },
 };

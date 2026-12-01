@@ -23,7 +23,9 @@ export function resolveStagingWebEnvFromProcess(env = process.env) {
     pixName: (env.PELADA_APOIO_PIX_NAME ?? '').trim(),
     pixCity: (env.PELADA_APOIO_PIX_CITY ?? '').trim(),
   };
-  return { apiUrl, keycloakUrl, realm, clientId, apoio, production: true };
+  // Issue #283 — "Entrar com Apple" só com o provedor `apple` configurado no Keycloak.
+  const loginProviders = { apple: ['1', 'true', 'sim'].includes((env.PELADA_LOGIN_APPLE ?? '').trim().toLowerCase()) };
+  return { apiUrl, keycloakUrl, realm, clientId, apoio, loginProviders, production: true };
 }
 
 export function buildStagingWebEnvironmentSource(opts) {
@@ -47,6 +49,7 @@ export const environment = {
     pixName: '${esc(apoio.pixName)}',
     pixCity: '${esc(apoio.pixCity)}',
   },
+  loginProviders: { apple: ${opts.loginProviders?.apple === true} },
 };
 `;
 }

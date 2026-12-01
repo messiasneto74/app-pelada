@@ -23,6 +23,7 @@ Arquitetura base: [deploy-opcao-a.md](deploy-opcao-a.md).
 | `KEYCLOAK_PUBLIC_HOSTNAME`, `KC_PROXY_HEADERS` | Container Keycloak — hostname público e headers `X-Forwarded-*` atrás do TLS |
 | `DATABASE_URL`, `POSTGRES_*`, `KEYCLOAK_ADMIN_*` | Compose no servidor |
 | `PELADA_APOIO_PIX_KEY`, `PELADA_APOIO_PIX_NAME`, `PELADA_APOIO_PIX_CITY` | Build web (opcional) — Pix da tela "Apoie o Resenha" (só web/PWA; vazio esconde a tela) |
+| `PELADA_LOGIN_APPLE` | Build web (opcional) — `1` mostra "Entrar com Apple"; só depois de configurar o provedor no Keycloak ([login-apple.md](login-apple.md)) |
 
 Modelo: copie [.env.staging.example](../.env.staging.example) → `.env` na VPS e preencha. **Nunca** commitar `.env` real.
 

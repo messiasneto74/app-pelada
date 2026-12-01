@@ -91,6 +91,8 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-keycloak_admin_dev}
     volumes:
       - ./infra/keycloak/import:/opt/keycloak/data/import
+      # Issue #283 — extensões (.jar), ex. Sign in with Apple: npm run keycloak:apple-provider
+      - ./infra/keycloak/providers:/opt/keycloak/providers
 
   api:
     build:

@@ -56,4 +56,14 @@ describe('staging-web-env', () => {
     });
     expect(src).toContain("pixKey: ''");
   });
+
+  it('PELADA_LOGIN_APPLE=1 liga o botão "Entrar com Apple" (#283)', () => {
+    const base = { STAGING_PELADA_API_URL: 'https://api.t', STAGING_KEYCLOAK_URL: 'https://auth.t' };
+    const on = resolveStagingWebEnvFromProcess({ ...base, PELADA_LOGIN_APPLE: ' 1 ' });
+    expect(on.loginProviders).toEqual({ apple: true });
+    expect(buildStagingWebEnvironmentSource(on)).toContain('loginProviders: { apple: true }');
+    const off = resolveStagingWebEnvFromProcess(base);
+    expect(off.loginProviders).toEqual({ apple: false });
+    expect(buildStagingWebEnvironmentSource(off)).toContain('loginProviders: { apple: false }');
+  });
 });
