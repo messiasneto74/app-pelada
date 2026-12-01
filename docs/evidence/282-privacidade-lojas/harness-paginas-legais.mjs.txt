@@ -1,0 +1,16 @@
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const base = process.env.BASE ?? 'http://localhost:4300';
+const out = process.env.OUT ?? 'flow';
+const b = await chromium.launch();
+const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+for (const [i, page, h1] of [[1, 'privacidade', 'Política de privacidade'], [2, 'excluir-conta', 'Excluir sua conta']]) {
+  const r = await p.goto(`${base}/${page}.html`);
+  assert.equal(r.status(), 200);
+  assert.equal(await p.locator('h1').innerText(), h1);
+  await p.screenshot({ path: `${out}/0${i}-${page}.png` });
+}
+assert.ok(await p.getByRole('link', { name: 'Política de privacidade' }).isVisible());
+console.log('OK — páginas legais servidas');
+await b.close();

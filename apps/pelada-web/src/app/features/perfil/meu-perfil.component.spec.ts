@@ -221,4 +221,11 @@ describe('MeuPerfilComponent (#224/#225/#226)', () => {
     await fixture.componentInstance.deleteAccount();
     expect(api.deleteAccount).not.toHaveBeenCalled();
   });
+
+  it('mostra os links da política de privacidade e de como excluir a conta (lojas)', () => {
+    const hrefs = Array.from(fixture.nativeElement.querySelectorAll('.legal-links a')).map((a) =>
+      (a as HTMLAnchorElement).getAttribute('href'),
+    );
+    expect(hrefs).toEqual(['/privacidade.html', '/excluir-conta.html']);
+  });
 });

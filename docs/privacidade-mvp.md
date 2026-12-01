@@ -1,36 +1,16 @@
-# Política de privacidade (MVP — STORE-1)
+# Política de privacidade e exclusão de conta (lojas)
 
-Publicar em URL **HTTPS** estável no mesmo domínio do Angular:
+Páginas estáticas incluídas no build web (publicadas no mesmo domínio do app):
 
-- Página estática incluída no build web: `apps/pelada-web/public/privacidade.html` → `https://app.<seu-dominio>/privacidade.html` após `build:web` / deploy staging (DEPLOY-1).
+| Página | Arquivo | URL |
+|---|---|---|
+| Política de privacidade | `apps/pelada-web/public/privacidade.html` | `https://<dominio-do-app>/privacidade.html` |
+| Exclusão de conta | `apps/pelada-web/public/excluir-conta.html` | `https://<dominio-do-app>/excluir-conta.html` |
 
-Substituir placeholders `SEU_DOMINIO` e e-mail de suporte na cópia publicada.
+As duas são linkadas em **Meu perfil** (exigência da Apple: política acessível de dentro do app).
+A exclusão dentro do app é **Meu perfil → Excluir minha conta** (`DELETE /me`, issue #280).
 
-## Pelada — resumo
+Campos marcados em amarelo (`data-campo="contato-email"` e `data-campo="responsavel"`) precisam
+ser preenchidos antes de enviar às lojas.
 
-O app **Pelada** ajuda a organizar partidas, presença e sorteio de times.
-
-## Dados coletados
-
-| Dado | Finalidade |
-|------|------------|
-| Conta (nome, e-mail) via Keycloak | Login e identificação |
-| Telefone (quando solicitado no onboarding) | Contato do organizador |
-| Dados da pelada, jogadores, partidas | Funcionalidade do app |
-| Fotos enviadas (pelada/jogador) | Exibição no elenco |
-
-Não vendemos dados pessoais.
-
-## Onde os dados ficam
-
-Servidor da API (`https://api.SEU_DOMINIO`) e banco PostgreSQL sob controle do operador da pelada / mantenedor do app.
-
-## Autenticação
-
-Login via OpenID Connect (Keycloak). Tokens JWT são validados pela API; não armazenamos senhas no app.
-
-## Contato
-
-Suporte: `suporte@SEU_DOMINIO`
-
-Última atualização: substituir pela data de publicação.
+Respostas dos formulários das lojas: [lojas-formularios.md](lojas-formularios.md).

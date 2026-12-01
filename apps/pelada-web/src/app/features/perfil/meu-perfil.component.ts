@@ -138,6 +138,11 @@ import { phoneValidationMessage } from '../entrar/completar/completar.component'
       <button type="button" class="delete-account-link" (click)="openDeleteAccount()">
         Excluir minha conta
       </button>
+      <p class="legal-links">
+        <a href="/privacidade.html">Política de privacidade</a>
+        <span aria-hidden="true">·</span>
+        <a href="/excluir-conta.html">Como excluir a conta</a>
+      </p>
       @if (msg('delete'); as t) {
         <p class="pelada-field__error" role="status">{{ t.text }}</p>
       }
@@ -284,6 +289,16 @@ import { phoneValidationMessage } from '../entrar/completar/completar.component'
       }
       .logout-btn {
         margin-top: var(--pelada-space-4);
+      }
+      .legal-links {
+        display: flex;
+        justify-content: center;
+        gap: var(--pelada-space-2);
+        margin: var(--pelada-space-2) 0 0;
+        font-size: 0.8125rem;
+      }
+      .legal-links a {
+        color: inherit;
       }
       .delete-account-link {
         display: block;
