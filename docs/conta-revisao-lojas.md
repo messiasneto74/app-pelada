@@ -1,7 +1,7 @@
 # Conta de revisão das lojas (#284)
 
 A Google Play ("Acesso ao app") e a App Store ("Informações para revisão do app") pedem um login
-que o revisor use para testar o app. A conta precisa entrar com **e-mail e senha** (o revisor não
+que o revisor use para testar o VamoPlay. A conta precisa entrar com **e-mail e senha** (o revisor não
 usa Google nem Apple) e já ter algo para ver.
 
 ## Criar (ou conferir) a conta

@@ -5,8 +5,8 @@ import type { CapacitorConfig } from '@capacitor/cli';
  * Staging: `npm run build:web:staging` + `npm run cap:sync`.
  */
 const config: CapacitorConfig = {
-  appId: 'com.pelada.app',
-  appName: 'Pelada',
+  appId: 'com.messiasneto.vamoplay',
+  appName: 'VamoPlay',
   webDir: '../pelada-web/dist/pelada-web/browser',
   server: {
     androidScheme: 'https',

@@ -7,7 +7,7 @@ import { PeladaQrCodeComponent } from '../../ui/qr-code.component';
 import { ScreenHeaderComponent } from '../../ui/screen-header.component';
 
 /**
- * "Apoie o Resenha" — colaboração voluntária via Pix (só web/PWA).
+ * "Apoie o VamoPlay" — colaboração voluntária via Pix (só web/PWA).
  * É doação: não libera nada no app. Ver `core/apoio/apoio.config.ts`.
  */
 @Component({
@@ -23,7 +23,7 @@ import { ScreenHeaderComponent } from '../../ui/screen-header.component';
     <section class="pelada-shell">
       <pelada-screen-header
         eyebrow="Apoio"
-        title="Apoie o Resenha"
+        title="Apoie o VamoPlay"
         subtitle="O app é gratuito. Se ele ajuda a sua pelada, você pode colaborar com qualquer valor."
       />
 

@@ -17,6 +17,14 @@ describe.each(['privacidade.html', 'excluir-conta.html'])('%s (#282)', (file) =>
   });
 });
 
+describe.each(['privacidade.html', 'excluir-conta.html'])('%s (#286)', (file) => {
+  it('cita o nome do app no título e no cabeçalho (a Play confere)', () => {
+    const html = read(file);
+    expect(html).toMatch(/<title>[^<]*VamoPlay<\/title>/);
+    expect(html).toMatch(/<h1>[^<]*VamoPlay<\/h1>/);
+  });
+});
+
 describe('privacidade.html (#282)', () => {
   it('nomeia o responsável e aponta para a página de exclusão', () => {
     const html = read('privacidade.html');

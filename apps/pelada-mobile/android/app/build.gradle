@@ -1,7 +1,7 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace "com.pelada.app"
+    namespace "com.messiasneto.vamoplay"
     compileSdk rootProject.ext.compileSdkVersion
     buildFeatures {
         // AGP 8+ não gera BuildConfig por padrão; MainActivity usa
@@ -9,7 +9,7 @@ android {
         buildConfig true
     }
     defaultConfig {
-        applicationId "com.pelada.app"
+        applicationId "com.messiasneto.vamoplay"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

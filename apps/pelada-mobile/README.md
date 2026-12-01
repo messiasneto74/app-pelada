@@ -14,8 +14,8 @@ API e Keycloak em **HTTPS** (ver [docs/deploy-staging.md](../../docs/deploy-stag
 
 | Plataforma | Config |
 |------------|--------|
-| Android | `AndroidManifest.xml` — `com.pelada.app://callback` + `https://{host}/entrar` (`manifestPlaceholders.peladaDeepLinkHost` em `android/app/build.gradle`) |
-| iOS | `Info.plist` — URL scheme `com.pelada.app` (Universal Links / Associated Domains no Xcode ao publicar) |
+| Android | `AndroidManifest.xml` — `com.messiasneto.vamoplay://callback` + `https://{host}/entrar` (`manifestPlaceholders.peladaDeepLinkHost` em `android/app/build.gradle`) |
+| iOS | `Info.plist` — URL scheme `com.messiasneto.vamoplay` (Universal Links / Associated Domains no Xcode ao publicar) |
 | Keycloak | Mesmos hosts do web staging + scheme do app na ficha do client `pelada-web` |
 
 Política de privacidade na loja: `https://app.<dominio>/privacidade.html` (ver `apps/pelada-web/public/privacidade.html`).

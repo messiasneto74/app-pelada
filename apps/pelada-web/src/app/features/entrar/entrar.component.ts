@@ -33,12 +33,12 @@ type EntrarMode = 'login' | 'register';
   template: `
     <main class="pelada-shell entrar">
       <pelada-screen-header
-        eyebrow="Resenha"
+        eyebrow="VamoPlay"
         [title]="mode() === 'login' ? 'Entrar' : 'Criar conta'"
         [subtitle]="
           mode() === 'login'
             ? 'Use e-mail e senha — sem sair do app.'
-            : 'Cadastro fica no Resenha; a identidade vai para o Keycloak.'
+            : 'Crie sua conta no VamoPlay em menos de um minuto.'
         "
       />
 

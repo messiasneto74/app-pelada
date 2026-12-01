@@ -147,7 +147,7 @@ export class AuthService {
   /**
    * No app empacotado (Capacitor), o fluxo de código roda no navegador do
    * sistema (ver `openUri` em {@link buildAuthConfig}); o retorno chega via
-   * deep link (`com.pelada.app://callback`) e não por `window.location`.
+   * deep link (`com.messiasneto.vamoplay://callback`) e não por `window.location`.
    */
   private bindNativeDeepLinkListener(): void {
     if (this.nativeDeepLinkListenerBound || !Capacitor.isNativePlatform()) {

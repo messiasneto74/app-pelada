@@ -4,7 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { environment } from '../../../environments/environment';
 
 /**
- * Colaboração voluntária ao app ("Apoie o Resenha").
+ * Colaboração voluntária ao app ("Apoie o VamoPlay").
  *
  * Regras de produto (decisão do mantenedor):
  * - É doação: não libera recurso, selo nem nada em troca.

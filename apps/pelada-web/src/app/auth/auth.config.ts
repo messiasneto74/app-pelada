@@ -4,7 +4,7 @@ import { environment } from '../../environments/environment';
 import { nativeBridge } from './native-bridge';
 
 /** Scheme nativo registrado no Android (`AndroidManifest.xml`) e no iOS (`Info.plist`). */
-export const NATIVE_REDIRECT_URI = 'com.pelada.app://callback';
+export const NATIVE_REDIRECT_URI = 'com.messiasneto.vamoplay://callback';
 
 export function buildAuthConfig(): AuthConfig {
   const base = environment.keycloak.url.replace(/\/$/, '');

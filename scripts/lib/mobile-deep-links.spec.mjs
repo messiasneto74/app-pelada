@@ -17,13 +17,13 @@ describe('mobile-deep-links', () => {
     const dir = mkdtempSync(join(tmpdir(), 'manifest-'));
     const path = join(dir, 'AndroidManifest.xml');
     writeFileSync(path, '<manifest></manifest>');
-    expect(() => assertAndroidDeepLinks(path)).toThrow(/scheme com.pelada.app/);
+    expect(() => assertAndroidDeepLinks(path)).toThrow(/scheme com.messiasneto.vamoplay/);
   });
 
   it('rejeita Android sem App Link /entrar', () => {
     const dir = mkdtempSync(join(tmpdir(), 'manifest-'));
     const path = join(dir, 'AndroidManifest.xml');
-    writeFileSync(path, '<manifest scheme="com.pelada.app"></manifest>');
+    writeFileSync(path, '<manifest scheme="com.messiasneto.vamoplay"></manifest>');
     expect(() => assertAndroidDeepLinks(path)).toThrow(/App Link \/entrar/);
   });
 

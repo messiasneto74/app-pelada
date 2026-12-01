@@ -266,7 +266,7 @@ export const routes: Routes = [
         canActivate: [apoioDisponivelGuard],
         loadComponent: () =>
           import('./features/apoio/apoie.component').then((m) => m.ApoieComponent),
-        data: { title: 'Apoie o Resenha', eyebrow: 'Apoio' },
+        data: { title: 'Apoie o VamoPlay', eyebrow: 'Apoio' },
       },
       { path: '', pathMatch: 'full', redirectTo: 'inicio' },
     ],

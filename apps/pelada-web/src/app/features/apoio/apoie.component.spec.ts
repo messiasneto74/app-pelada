@@ -26,6 +26,7 @@ describe('ApoieComponent (apoio voluntário via Pix)', () => {
       (b) => b.textContent?.trim() === 'Copiar Pix copia e cola',
     );
     expect(copyBtn).withContext('botão copiar').toBeDefined();
+    expect(text).toContain('Apoie o VamoPlay');
     expect(text).toContain('doação voluntária');
     expect(text).toContain('não libera recursos');
     expect(fixture.componentInstance.pix()).toBe(buildPixStaticPayload(PIX));
