@@ -17,15 +17,15 @@ try {
     clientId,
     email: process.env.REVIEW_EMAIL,
     phone: process.env.REVIEW_PHONE,
-    password: process.env.REVIEW_PASSWORD || undefined,
+    password: process.env.REVIEW_PASSWORD,
   });
   console.log('');
   console.log('Conta de revisão pronta. Cole nos formulários das lojas:');
   console.log(`  E-mail: ${r.email}`);
   console.log(`  Senha:  ${r.password}`);
-  console.log('Guarde a senha num cofre; ela não fica salva em nenhum arquivo.');
+  console.log('A senha é a de REVIEW_PASSWORD; ela não fica salva em nenhum arquivo.');
 } catch (err) {
   console.error(String(err instanceof Error ? err.message : err));
-  console.error('Uso: REVIEW_EMAIL=... REVIEW_PHONE=... [REVIEW_PASSWORD=...] npm run seed:review-account (ver docs/conta-revisao-lojas.md)');
+  console.error('Uso: REVIEW_EMAIL=... REVIEW_PHONE=... REVIEW_PASSWORD=... npm run seed:review-account (ver docs/conta-revisao-lojas.md)');
   process.exit(1);
 }

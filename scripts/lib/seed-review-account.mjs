@@ -33,7 +33,7 @@ export async function seedReviewAccount(deps) {
     clientId,
     email,
     phone,
-    password = reviewPassword(),
+    password,
     name = 'Revisor Lojas',
     fetchFn = globalThis.fetch,
     log = console.log,
@@ -42,9 +42,23 @@ export async function seedReviewAccount(deps) {
   if (!email || !phone) {
     throw new Error('Informe o e-mail e o telefone da conta de revisão.');
   }
+  // A senha precisa ser a mesma em todas as rodadas: com a conta já criada,
+  // o cadastro é pulado e só a senha original entra.
+  if (!password) {
+    throw new Error(
+      `Defina REVIEW_PASSWORD (guarde num cofre e use a mesma nas próximas rodadas). Sugestão: ${reviewPassword()}`,
+    );
+  }
 
   await registerUser(fetchFn, apiUrl, { email, password, name }, log);
-  const token = await passwordGrantToken(fetchFn, tokenUrl, clientId, email, password);
+  let token;
+  try {
+    token = await passwordGrantToken(fetchFn, tokenUrl, clientId, email, password);
+  } catch (err) {
+    throw new Error(
+      `Não deu para entrar como ${email}. Se a conta já existia, use a senha original em REVIEW_PASSWORD. (${err.message})`,
+    );
+  }
   log(`  login ok: ${email}`);
   await requestJson(fetchFn, `${apiUrl}/me`, { method: 'PATCH', token, body: JSON.stringify({ phone }) });
 
@@ -66,7 +80,8 @@ export async function seedReviewAccount(deps) {
     const p = await requestJson(fetchFn, `${apiUrl}/peladas/${pelada.id}/players`, {
       method: 'POST',
       token,
-      body: JSON.stringify({ displayName, isGoalkeeper, rating: 5 + (players.length % 5), isFixedList: true }),
+      // Sem isFixedList: a pelada nova tem fixedListOnly=false e a API recusa a combinação.
+      body: JSON.stringify({ displayName, isGoalkeeper, rating: 5 + (players.length % 5) }),
     });
     players.push(p);
   }

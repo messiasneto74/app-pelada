@@ -19,15 +19,17 @@ function fakeApi({ existing = [] } = {}) {
   return { fetchFn, calls };
 }
 
-const base = { apiUrl: 'http://api', tokenUrl: 'http://kc/token', clientId: 'pelada-web', email: 'rev@x.y', phone: '62999990000', log: () => {} };
+const base = { password: 'Senha-Forte9!', apiUrl: 'http://api', tokenUrl: 'http://kc/token', clientId: 'pelada-web', email: 'rev@x.y', phone: '62999990000', log: () => {} };
 
 describe('seedReviewAccount (#284)', () => {
   it('cadastra, entra, grava telefone e monta pelada, elenco, partida e presença', async () => {
     const { fetchFn, calls } = fakeApi();
-    const r = await seedReviewAccount({ ...base, password: 'Senha-Forte9!', fetchFn, now: new Date('2026-12-01T12:00:00') });
+    const r = await seedReviewAccount({ ...base, fetchFn, now: new Date('2026-12-01T12:00:00') });
     expect(r).toEqual({ email: 'rev@x.y', password: 'Senha-Forte9!', peladaId: 'pel1', created: true });
     expect(calls.find((c) => c.url === 'http://api/me').body).toBe(JSON.stringify({ phone: '62999990000' }));
-    expect(calls.filter((c) => c.url.endsWith('/players'))).toHaveLength(REVIEW_PLAYERS.length);
+    const players = calls.filter((c) => c.url.endsWith('/players'));
+    expect(players).toHaveLength(REVIEW_PLAYERS.length);
+    expect(players.every((c) => !('isFixedList' in JSON.parse(c.body)))).toBe(true);
     const match = JSON.parse(calls.find((c) => c.url.endsWith('/matches')).body);
     expect(match.presenceMode).toBe('ORGANIZER_CLOSES');
     expect(calls.filter((c) => c.url.includes('/attendance/'))).toHaveLength(10);
@@ -37,8 +39,21 @@ describe('seedReviewAccount (#284)', () => {
     const { fetchFn, calls } = fakeApi({ existing: [{ id: 'old' }] });
     const r = await seedReviewAccount({ ...base, fetchFn });
     expect(r).toMatchObject({ peladaId: 'old', created: false });
-    expect(r.password).toMatch(/^Revisao-.+9!$/);
     expect(calls.some((c) => c.url.endsWith('/peladas') && c.method === 'POST')).toBe(false);
+  });
+
+  it('sem REVIEW_PASSWORD não cadastra nada e sugere uma senha', async () => {
+    const { fetchFn } = fakeApi();
+    await expect(seedReviewAccount({ ...base, password: '', fetchFn })).rejects.toThrow(/REVIEW_PASSWORD.*Sugestão: Revisao-/);
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it('conta existente com outra senha: erro explica que precisa da senha original', async () => {
+    const fetchFn = vi.fn(async (url) => {
+      if (url.endsWith('/register')) return { ok: false, status: 409, text: async () => '{}' };
+      return { ok: false, status: 401, text: async () => '{}' };
+    });
+    await expect(seedReviewAccount({ ...base, fetchFn })).rejects.toThrow(/senha original em REVIEW_PASSWORD/);
   });
 
   it('sem e-mail ou telefone é erro', async () => {
