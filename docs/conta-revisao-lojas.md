@@ -27,7 +27,8 @@ O script:
 4. Mostra e-mail e senha no terminal. A senha não fica salva em arquivo.
 
 Sem `REVIEW_PASSWORD` o script para antes de criar qualquer coisa e sugere uma senha. Rodar de novo
-com a mesma senha não duplica a pelada; com outra senha, o login falha e o script avisa.
+com a mesma senha não duplica nada e completa o que faltar (se uma rodada caiu no meio, a próxima
+termina elenco, partida e presença); com outra senha, o login falha e o script avisa.
 
 ## O que colar nas lojas
 

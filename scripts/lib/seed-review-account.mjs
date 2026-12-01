@@ -6,6 +6,8 @@
 import { randomBytes } from 'node:crypto';
 import { passwordGrantToken, registerUser, requestJson } from './seed-test-users.mjs';
 
+export const DEMO_PELADA_NAME = 'Pelada de Demonstração';
+
 export const REVIEW_PLAYERS = [
   ['Carlos Goleiro', true], ['André Lima', false], ['Bruno Costa', false], ['Diego Rocha', false],
   ['Eduardo Melo', false], ['Felipe Nunes', false], ['Gustavo Reis', false], ['Henrique Paz', false],
@@ -62,48 +64,67 @@ export async function seedReviewAccount(deps) {
   log(`  login ok: ${email}`);
   await requestJson(fetchFn, `${apiUrl}/me`, { method: 'PATCH', token, body: JSON.stringify({ phone }) });
 
+  // Cada etapa confere o que já existe e completa o que falta: se uma rodada
+  // anterior parou no meio (rede, API fora), a próxima termina a demonstração.
+  let created = false;
   const mine = await requestJson(fetchFn, `${apiUrl}/me/peladas`, { token });
-  if (Array.isArray(mine) && mine.length > 0) {
-    log('  a conta já tem pelada: nada a criar.');
-    return { email, password, peladaId: mine[0].id, created: false };
-  }
-
-  const pelada = await requestJson(fetchFn, `${apiUrl}/peladas`, {
-    method: 'POST',
-    token,
-    body: JSON.stringify({ name: 'Pelada de Demonstração', defaultWeekday: 4, defaultLocation: 'Quadra Central' }),
-  });
-  log(`  pelada criada: ${pelada.id}`);
-
-  const players = [];
-  for (const [displayName, isGoalkeeper] of REVIEW_PLAYERS) {
-    const p = await requestJson(fetchFn, `${apiUrl}/peladas/${pelada.id}/players`, {
+  let pelada = (Array.isArray(mine) ? mine : []).find((p) => p.name === DEMO_PELADA_NAME);
+  if (pelada) {
+    log(`  pelada já existe: ${pelada.id}`);
+  } else {
+    pelada = await requestJson(fetchFn, `${apiUrl}/peladas`, {
       method: 'POST',
       token,
-      // Sem isFixedList: a pelada nova tem fixedListOnly=false e a API recusa a combinação.
-      body: JSON.stringify({ displayName, isGoalkeeper, rating: 5 + (players.length % 5) }),
+      body: JSON.stringify({ name: DEMO_PELADA_NAME, defaultWeekday: 4, defaultLocation: 'Quadra Central' }),
     });
+    created = true;
+    log(`  pelada criada: ${pelada.id}`);
+  }
+  const base = `${apiUrl}/peladas/${pelada.id}`;
+
+  const roster = await requestJson(fetchFn, `${base}/players`, { token });
+  const byName = new Map((roster?.players ?? []).map((p) => [p.displayName, p]));
+  const players = [];
+  for (const [i, [displayName, isGoalkeeper]] of REVIEW_PLAYERS.entries()) {
+    let p = byName.get(displayName);
+    if (!p) {
+      p = await requestJson(fetchFn, `${base}/players`, {
+        method: 'POST',
+        token,
+        // Sem isFixedList: a pelada nova tem fixedListOnly=false e a API recusa a combinação.
+        body: JSON.stringify({ displayName, isGoalkeeper, rating: 5 + (i % 5) }),
+      });
+      created = true;
+    }
     players.push(p);
   }
   log(`  ${players.length} jogadores no elenco`);
 
-  const match = await requestJson(fetchFn, `${apiUrl}/peladas/${pelada.id}/matches`, {
-    method: 'POST',
-    token,
-    body: JSON.stringify({
-      scheduledAt: nextWeekdayAt20(4, now),
-      location: 'Quadra Central',
-      notes: 'Partida de demonstração',
-      presenceMode: 'ORGANIZER_CLOSES',
-    }),
-  });
+  const dashboard = await requestJson(fetchFn, `${base}/dashboard`, { token });
+  let matchId = dashboard?.nextMatch?.id;
+  if (!matchId) {
+    const match = await requestJson(fetchFn, `${base}/matches`, {
+      method: 'POST',
+      token,
+      body: JSON.stringify({
+        scheduledAt: nextWeekdayAt20(4, now),
+        location: 'Quadra Central',
+        notes: 'Partida de demonstração',
+        presenceMode: 'ORGANIZER_CLOSES',
+      }),
+    });
+    matchId = match.id;
+    created = true;
+  }
+  // Marcar CONFIRMED de novo não muda nada: é seguro repetir em toda rodada.
   for (const p of players.slice(0, 10)) {
-    await requestJson(fetchFn, `${apiUrl}/peladas/${pelada.id}/matches/${match.id}/attendance/${p.id}`, {
+    await requestJson(fetchFn, `${base}/matches/${matchId}/attendance/${p.id}`, {
       method: 'PATCH',
       token,
       body: JSON.stringify({ status: 'CONFIRMED' }),
     });
   }
   log('  partida marcada com 10 confirmados');
-  return { email, password, peladaId: pelada.id, created: true };
+  if (!created) log('  a demonstração já estava completa: nada a criar.');
+  return { email, password, peladaId: pelada.id, created };
 }

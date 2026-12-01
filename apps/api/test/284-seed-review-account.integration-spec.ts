@@ -108,6 +108,30 @@ if (runHarness) {
       expect(await prisma.pelada.count({ where: { ownerId: user.id } })).toBe(1);
     }, 60_000);
 
+    it('rodada que parou depois de criar a pelada: a próxima completa o que falta', async () => {
+      await seed('Senha-Revisao9!');
+      const user = await prisma.user.findUniqueOrThrow({ where: { keycloakSub: 'kc-revisao@pelada.test' } });
+      const pelada = await prisma.pelada.findFirstOrThrow({ where: { ownerId: user.id } });
+      // Simula a queda no meio: sobra a pelada com 4 jogadores e sem partida.
+      await prisma.match.deleteMany({ where: { peladaId: pelada.id } });
+      const extras = await prisma.player.findMany({
+        where: { peladaId: pelada.id, userId: null },
+        orderBy: { displayName: 'asc' },
+        skip: 4,
+      });
+      await prisma.player.deleteMany({ where: { id: { in: extras.map((p) => p.id) } } });
+
+      const again = await seed('Senha-Revisao9!');
+      expect(again.stdout).not.toContain('nada a criar');
+      expect(await prisma.pelada.count({ where: { ownerId: user.id } })).toBe(1);
+      expect(await prisma.player.count({ where: { peladaId: pelada.id, userId: null } })).toBe(12);
+      const matches = await prisma.match.findMany({ where: { peladaId: pelada.id } });
+      expect(matches).toHaveLength(1);
+      expect(
+        await prisma.matchAttendance.count({ where: { matchId: matches[0].id, status: 'CONFIRMED' } }),
+      ).toBe(10);
+    }, 60_000);
+
     it('rerun com outra senha falha com a explicação', async () => {
       await seed('Senha-Revisao9!');
       await expect(seed('Outra-Senha9!')).rejects.toMatchObject({
