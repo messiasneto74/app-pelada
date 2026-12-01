@@ -134,6 +134,54 @@ import { phoneValidationMessage } from '../entrar/completar/completar.component'
         Sair da conta
       </button>
 
+      <!-- Issue #280 — exclusão de conta (exigência da Google Play e da App Store). -->
+      <button type="button" class="delete-account-link" (click)="openDeleteAccount()">
+        Excluir minha conta
+      </button>
+      @if (msg('delete'); as t) {
+        <p class="pelada-field__error" role="status">{{ t.text }}</p>
+      }
+
+      @if (deleteOpen()) {
+        <div class="confirm-modal-backdrop" role="presentation" (click)="closeDeleteAccount()">
+          <div
+            class="confirm-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-title"
+            (click)="$event.stopPropagation()"
+            (keydown.escape)="closeDeleteAccount()"
+          >
+            <h2 id="delete-title" class="confirm-modal__title">Excluir sua conta?</h2>
+            <p class="confirm-modal__lead pelada-muted">
+              Apaga seu login, seus dados de perfil e seus vínculos com as peladas. Nas peladas em
+              que você joga, seu nome continua no elenco, sem ligação com a conta. Peladas que você
+              criou passam para outro organizador ou, se não houver mais ninguém, são apagadas.
+              Não dá para desfazer.
+            </p>
+            <pelada-field label="Digite EXCLUIR para confirmar" forId="delete-confirm">
+              <input id="delete-confirm" peladaInput [(ngModel)]="deleteConfirm" autocomplete="off" autocapitalize="characters" />
+            </pelada-field>
+            <div class="confirm-modal__actions">
+              <button
+                type="button"
+                peladaButton
+                variant="lime"
+                [peladaButtonBlock]="true"
+                class="delete-account-confirm"
+                [disabled]="busy() || deleteConfirm.trim().toUpperCase() !== 'EXCLUIR'"
+                (click)="deleteAccount()"
+              >
+                Excluir minha conta
+              </button>
+              <button type="button" peladaButton variant="secondary" [peladaButtonBlock]="true" (click)="closeDeleteAccount()">
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
       @if (leaveTarget(); as p) {
         <div class="confirm-modal-backdrop" role="presentation" (click)="leaveTarget.set(null)">
           <div
@@ -237,6 +285,16 @@ import { phoneValidationMessage } from '../entrar/completar/completar.component'
       .logout-btn {
         margin-top: var(--pelada-space-4);
       }
+      .delete-account-link {
+        display: block;
+        margin: var(--pelada-space-3) auto 0;
+        background: none;
+        border: none;
+        color: #b91c1c;
+        font-weight: 600;
+        cursor: pointer;
+        padding: var(--pelada-space-2);
+      }
       .confirm-modal-backdrop {
         position: fixed;
         inset: 0;
@@ -284,6 +342,8 @@ export class MeuPerfilComponent implements OnInit {
   readonly photoSrc = signal<string | null>(null);
   readonly busy = signal(false);
   readonly leaveTarget = signal<MyPeladaSummary | null>(null);
+  readonly deleteOpen = signal(false);
+  deleteConfirm = '';
   private readonly messages = signal<Record<string, { ok: boolean; text: string }>>({});
   readonly roleLabel = peladaRoleLabel;
 
@@ -389,6 +449,31 @@ export class MeuPerfilComponent implements OnInit {
     }, 'Não foi possível sair da pelada. Tente de novo.');
     if (this.msg('leave')?.ok === false) {
       this.leaveTarget.set(null);
+    }
+  }
+
+  openDeleteAccount(): void {
+    this.deleteConfirm = '';
+    this.deleteOpen.set(true);
+  }
+
+  closeDeleteAccount(): void {
+    this.deleteOpen.set(false);
+  }
+
+  /** Issue #280 — exclui a conta e sai (a sessão no Keycloak some junto). */
+  async deleteAccount(): Promise<void> {
+    if (this.deleteConfirm.trim().toUpperCase() !== 'EXCLUIR') {
+      return;
+    }
+    let ok = false;
+    await this.run('delete', async () => {
+      await this.profileApi.deleteAccount();
+      ok = true;
+    }, 'Não foi possível excluir sua conta agora. Tente de novo.');
+    this.deleteOpen.set(false);
+    if (ok) {
+      await this.auth.logout();
     }
   }
 

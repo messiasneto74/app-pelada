@@ -45,7 +45,10 @@ describe('MeuPerfilComponent (#224/#225/#226)', () => {
       'changePassword',
       'leavePelada',
       'loadPhotoBlobUrl',
+      'deleteAccount',
     ]);
+    api.deleteAccount.and.returnValue(Promise.resolve());
+    auth.logout.and.returnValue(Promise.resolve());
     api.updateProfile.and.callFake((b) => Promise.resolve({ ...ME, ...b }));
     api.changePassword.and.returnValue(Promise.resolve());
     api.leavePelada.and.returnValue(Promise.resolve());
@@ -177,5 +180,45 @@ describe('MeuPerfilComponent (#224/#225/#226)', () => {
     await fixture.componentInstance.leave(PELADAS[1]);
     expect(clearActive).toHaveBeenCalled();
     expect(nav).toHaveBeenCalledWith(['/onboarding/pelada']);
+  });
+
+  it('excluir conta: só libera com EXCLUIR, apaga e sai (#280)', async () => {
+    btn('Excluir minha conta')[0].click();
+    fixture.detectChanges();
+    expect(text()).toContain('Excluir sua conta?');
+    const confirm = () =>
+      fixture.nativeElement.querySelector('.delete-account-confirm') as HTMLButtonElement;
+    expect(confirm().disabled).toBeTrue();
+
+    const input = fixture.nativeElement.querySelector('#delete-confirm') as HTMLInputElement;
+    input.value = 'excluir';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(confirm().disabled).toBeFalse();
+
+    await fixture.componentInstance.deleteAccount();
+    await settle();
+    expect(api.deleteAccount).toHaveBeenCalled();
+    expect(auth.logout).toHaveBeenCalled();
+    expect(text()).not.toContain('Excluir sua conta?');
+  });
+
+  it('excluir conta: erro da API não sai da conta e mostra a mensagem (#280)', async () => {
+    api.deleteAccount.and.returnValue(
+      Promise.reject({ error: { message: 'Keycloak indisponível. Tente novamente.' } }),
+    );
+    fixture.componentInstance.openDeleteAccount();
+    fixture.componentInstance.deleteConfirm = 'EXCLUIR';
+    await fixture.componentInstance.deleteAccount();
+    await settle();
+    expect(auth.logout).not.toHaveBeenCalled();
+    expect(text()).toContain('Keycloak indisponível. Tente novamente.');
+  });
+
+  it('excluir conta: sem a palavra certa não chama a API (#280)', async () => {
+    fixture.componentInstance.openDeleteAccount();
+    fixture.componentInstance.deleteConfirm = 'apagar';
+    await fixture.componentInstance.deleteAccount();
+    expect(api.deleteAccount).not.toHaveBeenCalled();
   });
 });

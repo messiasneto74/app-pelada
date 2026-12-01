@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -15,6 +16,7 @@ import { memoryStorage } from 'multer';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import type { AuthUserPayload } from '../auth/auth-user';
+import { AccountDeletionService } from './account-deletion.service';
 import { ChangePasswordDto } from './change-password.dto';
 import { MeProfileService } from './me-profile.service';
 import { PatchMeDto } from './patch-me.dto';
@@ -25,6 +27,7 @@ export class MeController {
   constructor(
     private readonly meService: MeService,
     private readonly profile: MeProfileService,
+    private readonly accountDeletion: AccountDeletionService,
   ) {}
 
   @Get('me')
@@ -76,5 +79,16 @@ export class MeController {
   @UseGuards(JwtAuthGuard)
   changePassword(@CurrentUser() user: AuthUserPayload, @Body() body: ChangePasswordDto) {
     return this.profile.changePassword(user, body);
+  }
+
+  /**
+   * Issue #280 — exclui a conta (banco + Keycloak). Peladas de que a pessoa é
+   * dona passam para outro membro; sem ninguém, são apagadas.
+   */
+  @Delete('me')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(JwtAuthGuard)
+  async deleteMe(@CurrentUser() user: AuthUserPayload): Promise<void> {
+    await this.accountDeletion.deleteAccount(user);
   }
 }

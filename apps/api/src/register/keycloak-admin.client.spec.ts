@@ -1,5 +1,8 @@
+import { ServiceUnavailableException } from '@nestjs/common';
+import type { ConfigService } from '@nestjs/config';
 import {
   buildKeycloakAdminUrls,
+  KeycloakAdminClient,
   splitDisplayName,
 } from './keycloak-admin.client';
 
@@ -43,5 +46,53 @@ describe('splitDisplayName', () => {
       firstName: 'Ana',
       lastName: 'Silva Costa',
     });
+  });
+});
+
+describe('KeycloakAdminClient.deleteUser (#280)', () => {
+  const config = {
+    get: (k: string) =>
+      ({
+        KEYCLOAK_URL: 'http://kc',
+        KEYCLOAK_REALM: 'pelada',
+        KEYCLOAK_ADMIN: 'admin',
+        KEYCLOAK_ADMIN_PASSWORD: 'pw',
+      })[k],
+  } as unknown as ConfigService;
+  const realFetch = global.fetch;
+
+  afterEach(() => {
+    global.fetch = realFetch;
+  });
+
+  function mockFetch(deleteStatus: number) {
+    const fn = jest.fn().mockImplementation((url: string, init: RequestInit) => {
+      if (url.endsWith('/token')) {
+        return Promise.resolve(new Response(JSON.stringify({ access_token: 't' }), { status: 200 }));
+      }
+      expect(init.method).toBe('DELETE');
+      expect(init.body).toBeUndefined();
+      return Promise.resolve(new Response(null, { status: deleteStatus }));
+    });
+    global.fetch = fn as unknown as typeof fetch;
+    return fn;
+  }
+
+  it('DELETE no usuário pelo sub', async () => {
+    const fn = mockFetch(204);
+    await new KeycloakAdminClient(config).deleteUser('abc');
+    expect(fn).toHaveBeenLastCalledWith('http://kc/admin/realms/pelada/users/abc', expect.anything());
+  });
+
+  it('404 = já apagado, não é erro', async () => {
+    mockFetch(404);
+    await expect(new KeycloakAdminClient(config).deleteUser('abc')).resolves.toBeUndefined();
+  });
+
+  it('outro erro vira 503', async () => {
+    mockFetch(500);
+    await expect(new KeycloakAdminClient(config).deleteUser('abc')).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
   });
 });

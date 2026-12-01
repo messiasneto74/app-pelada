@@ -1,0 +1,51 @@
+// Harness #280 — Meu perfil → Excluir minha conta (API e Keycloak simulados no navegador).
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const base = process.env.BASE ?? 'http://localhost:4300';
+const out = process.env.OUT ?? 'flow';
+const ME = { id: 'u1', keycloakSub: 'sub-1', email: 'jogador@pelada.local', phone: '11999990000', name: 'Jogador Teste', photoUrl: null };
+const PELADAS = [{ id: 'p1', name: 'Pelada de Quinta', photoUrl: null, defaultWeekday: 4, defaultLocation: null, role: 'ORGANIZADOR' }];
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+let deleted = false;
+await ctx.route('http://localhost:3000/**', (route) => {
+  const url = new URL(route.request().url());
+  const m = route.request().method();
+  if (url.pathname === '/me' && m === 'DELETE') { deleted = true; return route.fulfill({ status: 204 }); }
+  if (url.pathname === '/me') return route.fulfill({ json: ME });
+  if (url.pathname === '/me/peladas') return route.fulfill({ json: PELADAS });
+  return route.fulfill({ json: url.pathname.endsWith('s') ? [] : {} });
+});
+await ctx.route('http://localhost:8080/**', (route) => route.fulfill({ status: 200, json: {} }));
+const p = await ctx.newPage();
+const errors = [];
+p.on('pageerror', (e) => errors.push(String(e)));
+await p.goto(`${base}/entrar`, { waitUntil: 'domcontentloaded' });
+await p.evaluate((pel) => {
+  const exp = Date.now() + 3600_000;
+  localStorage.setItem('access_token', 'fake.' + btoa(JSON.stringify({ sub: 'sub-1', exp: exp / 1000 })) + '.sig');
+  localStorage.setItem('expires_at', String(exp));
+  localStorage.setItem('access_token_stored_at', String(Date.now()));
+  localStorage.setItem('pelada.activePelada', JSON.stringify(pel));
+}, PELADAS[0]);
+await p.goto(`${base}/perfil`, { waitUntil: 'networkidle' });
+await p.getByText('Jogador Teste').first().waitFor({ timeout: 15000 }).catch(() => {});
+const link = p.getByRole('button', { name: 'Excluir minha conta' });
+await link.scrollIntoViewIfNeeded();
+await p.screenshot({ path: `${out}/01-perfil-excluir-conta.png` });
+await link.click();
+const dialog = p.getByRole('dialog', { name: 'Excluir sua conta?' });
+await dialog.waitFor();
+const confirm = dialog.getByRole('button', { name: 'Excluir minha conta' });
+assert.equal(await confirm.isDisabled(), true);
+await p.screenshot({ path: `${out}/02-modal-bloqueado.png` });
+await p.locator('#delete-confirm').fill('EXCLUIR');
+assert.equal(await confirm.isDisabled(), false);
+await p.screenshot({ path: `${out}/03-modal-liberado.png` });
+await confirm.click();
+await p.waitForURL(/\/entrar/, { timeout: 15000 });
+assert.equal(deleted, true, 'DELETE /me não foi chamado');
+await p.screenshot({ path: `${out}/04-depois-entrar.png` });
+console.log('OK — fluxo #280 completo', errors.length ? `(erros de página: ${errors.join(' | ')})` : '');
+await b.close();
