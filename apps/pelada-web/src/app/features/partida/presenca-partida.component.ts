@@ -70,6 +70,7 @@ import { PeladaButtonComponent } from '../../ui/button.component';
 import { PeladaCardComponent } from '../../ui/card.component';
 import { PeladaProgressComponent } from '../../ui/progress.component';
 import { ScreenHeaderComponent } from '../../ui/screen-header.component';
+import { hapticTap } from '../../core/native/native-share.logic';
 
 @Component({
   selector: 'app-presenca-partida',
@@ -878,6 +879,7 @@ export class PresencaPartidaComponent implements OnInit {
       this.capacity(),
     );
     this.applyPresenceState(result.rows, result.queueOrder);
+    hapticTap();
     const pelada = this.peladaContext.getActivePelada();
     const mid = this.matchId();
     if (pelada && mid) {
@@ -905,6 +907,7 @@ export class PresencaPartidaComponent implements OnInit {
       this.capacity(),
     );
     this.applyPresenceState(result.rows, result.queueOrder);
+    hapticTap();
     const next = result.rows.find(
       (r) => r.kind === 'player' && r.player.id === playerId,
     );

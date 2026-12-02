@@ -15,6 +15,7 @@ const LAN_HOST = '192.168.1.6.nip.io';
 export const environment = {
   production: false,
   apiUrl: `http://${LAN_HOST}:3000`,
+  webUrl: `http://${LAN_HOST}:4200`,
   keycloak: {
     url: `http://${LAN_HOST}:8080`,
     realm: 'pelada',
