@@ -4,9 +4,12 @@ Shell nativo que embute o build estático de `apps/pelada-web`. **Não** dupliqu
 
 ## Pré-requisitos
 
-- Node 22+ (monorepo)
-- **Android:** Android Studio, JDK 17+ (`./gradlew bundleRelease` → `.aab`)
-- **iOS:** macOS + Xcode (Archive → TestFlight) — não roda no CI Windows
+Capacitor 9 (Android 17 / API 37, iOS 16+). Para rodar `npx cap sync` / `cap open`:
+
+- **Node 24+** (o CLI do Capacitor 9 exige; o resto do monorepo segue em Node 22+)
+- **Android:** Android Studio 2026.1.4+ (AGP 9.4.1, Gradle 9.8.2), JDK 21; `./gradlew bundleRelease` → `.aab`. `compileSdk`/`targetSdk` 37, `minSdk` 26 (Android 8.0+). Release com R8 (`minifyEnabled true`).
+- **iOS:** macOS + Xcode 27+ (Archive → TestFlight), deployment target 16.0. O app inicia por `App.swift` (SwiftUI); o deep link do login chega por `.onOpenURL` e vai para o plugin `@capacitor/app`.
+- Barras do sistema: o Android 15+ roda em tela cheia (edge-to-edge) e o Capacitor 9 aplica as margens das barras no lado nativo (`SystemBars.insetsHandling` = `native`), então o `env(safe-area-inset-*)` do web não soma espaço extra.
 
 API e Keycloak em **HTTPS** (ver [docs/deploy-staging.md](../../docs/deploy-staging.md)).
 

@@ -26,3 +26,37 @@ export function assertIosUrlScheme(
   }
   return true;
 }
+
+/**
+ * Issue #288 — Capacitor 9: o iOS inicia pelo App.swift (SwiftUI). O retorno do
+ * login (com.messiasneto.vamoplay://callback) só chega ao @capacitor/app se o
+ * .onOpenURL repassar a URL e o SceneDelegate não a interceptar.
+ */
+export function assertIosOpenUrlForwarding(
+  appSwiftPath = resolve(repoRoot, 'apps/pelada-mobile/ios/App/App/App.swift'),
+  sceneDelegatePath = resolve(repoRoot, 'apps/pelada-mobile/ios/App/App/SceneDelegate.swift'),
+) {
+  const app = readFileSync(appSwiftPath, 'utf8');
+  if (!/\.onOpenURL\s*\{\s*url\s+in\s+SceneDelegateProxy\.shared\.handle\(openURL:\s*url\)/.test(app)) {
+    throw new Error('App.swift: .onOpenURL precisa repassar a URL para SceneDelegateProxy (login nativo)');
+  }
+  if (/func\s+scene\([^)]*openURLContexts/.test(readFileSync(sceneDelegatePath, 'utf8'))) {
+    throw new Error('SceneDelegate.swift: não implemente scene(_:openURLContexts:), ele rouba o deep link do App.swift');
+  }
+  return true;
+}
+
+/** Issue #288 — Android na API mais nova (Capacitor 9 → API 37). */
+export function assertAndroidSdkLevels(
+  variablesPath = resolve(repoRoot, 'apps/pelada-mobile/android/variables.gradle'),
+  { target = 37 } = {},
+) {
+  const vars = readFileSync(variablesPath, 'utf8');
+  for (const key of ['compileSdkVersion', 'targetSdkVersion']) {
+    const m = vars.match(new RegExp(`${key}\\s*=\\s*(\\d+)`));
+    if (!m || Number(m[1]) < target) {
+      throw new Error(`variables.gradle: ${key} precisa ser ${target} ou mais (achado: ${m ? m[1] : 'nada'})`);
+    }
+  }
+  return true;
+}

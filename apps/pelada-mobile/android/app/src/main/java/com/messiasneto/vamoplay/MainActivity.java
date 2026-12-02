@@ -2,6 +2,7 @@ package com.messiasneto.vamoplay;
 
 import android.os.Bundle;
 import android.webkit.WebSettings;
+import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -9,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
         if (BuildConfig.DEBUG) {
             // Build debug apenas: a página roda em https://localhost (androidScheme),
             // mas a API/Keycloak de dev local são HTTP — sem isso o WebView bloqueia
