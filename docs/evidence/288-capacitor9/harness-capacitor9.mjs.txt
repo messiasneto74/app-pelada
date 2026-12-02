@@ -1,0 +1,65 @@
+// Harness #288 — web com @capacitor/* 9: Entrar, Criar conta e área logada em 390×844 (ng serve --configuration development na 4300).
+// Keycloak e API simulados por rota; sessão fake no localStorage para abrir /apoie.
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const base = process.env.BASE ?? 'http://localhost:4300';
+const out = process.env.OUT ?? 'flow';
+const b = await chromium.launch();
+
+async function context(loggedIn) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  await ctx.route('http://localhost:8080/**', (route) => {
+    const u = route.request().url();
+    const iss = 'http://localhost:8080/realms/pelada';
+    if (u.includes('.well-known/openid-configuration')) {
+      return route.fulfill({ json: { issuer: iss, authorization_endpoint: `${iss}/protocol/openid-connect/auth`, token_endpoint: `${iss}/protocol/openid-connect/token`, jwks_uri: `${iss}/protocol/openid-connect/certs`, end_session_endpoint: `${iss}/protocol/openid-connect/logout` } });
+    }
+    if (u.includes('/certs')) return route.fulfill({ json: { keys: [] } });
+    return route.fulfill({ json: {} });
+  });
+  await ctx.route('http://localhost:3000/**', (r) => {
+    if (!loggedIn) return r.fulfill({ status: 401, json: {} });
+    const u = new URL(r.request().url());
+    if (u.pathname === '/me') return r.fulfill({ json: { id: 'u1', email: 'rev@x.y', phone: '62900000001', name: 'Revisor Lojas', photoUrl: null } });
+    if (u.pathname === '/me/peladas') return r.fulfill({ json: [{ id: 'p1', name: 'Pelada de Demonstração', photoUrl: null, defaultWeekday: 4, defaultLocation: 'Quadra Central', role: 'ORGANIZADOR' }] });
+    return r.fulfill({ json: {} });
+  });
+  if (loggedIn) {
+    await ctx.addInitScript(() => {
+      localStorage.setItem('access_token', 'fake');
+      localStorage.setItem('expires_at', String(Date.now() + 3600_000));
+      localStorage.setItem('access_token_stored_at', String(Date.now()));
+    });
+  }
+  return ctx;
+}
+
+const anon = await (await context(false)).newPage();
+await anon.goto(`${base}/entrar`, { waitUntil: 'networkidle' });
+assert.equal(await anon.title(), 'VamoPlay');
+await anon.getByText('VamoPlay').first().waitFor();
+await anon.screenshot({ path: `${out}/01-entrar.png` });
+await anon.getByRole('tab', { name: 'Criar conta' }).first().dispatchEvent('click');
+await anon.getByText('Crie sua conta no VamoPlay').waitFor();
+await anon.screenshot({ path: `${out}/02-criar-conta.png` });
+await anon.goto(`${base}/privacidade.html`);
+await anon.getByRole('heading', { name: 'Política de privacidade do VamoPlay' }).waitFor();
+await anon.screenshot({ path: `${out}/03-privacidade.png` });
+await anon.goto(`${base}/excluir-conta.html`);
+await anon.getByRole('heading', { name: 'Excluir sua conta do VamoPlay' }).waitFor();
+await anon.screenshot({ path: `${out}/04-excluir-conta.png` });
+
+// Fluxo de login (usa @capacitor/core para decidir web x nativo): Google abre o Keycloak com kc_idp_hint.
+const flow = await (await context(false)).newPage();
+await flow.goto(`${base}/entrar`, { waitUntil: 'networkidle' });
+await flow.getByRole('button', { name: 'Entrar com Google' }).dispatchEvent('click');
+await flow.waitForURL(/openid-connect\/auth.*kc_idp_hint=google/, { timeout: 15000 });
+assert.match(flow.url(), /redirect_uri=http%3A%2F%2Flocalhost%3A4300%2Fentrar/);
+
+const logged = await (await context(true)).newPage();
+await logged.goto(`${base}/apoie`, { waitUntil: 'networkidle' });
+await logged.getByText('Apoie o VamoPlay').first().waitFor({ timeout: 15000 });
+await logged.screenshot({ path: `${out}/05-apoie.png` });
+console.log('OK — #288: telas abrem com Capacitor 9 (Entrar, Criar conta, política, exclusão, área logada)');
+await b.close();
