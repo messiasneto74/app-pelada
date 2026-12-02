@@ -1,0 +1,110 @@
+// Harness #290 — compartilhar, convite e vibração nativos em 390×844.
+// Roda duas vezes contra servidores com environment diferente (ver README):
+//   BASE=http://localhost:4301 API=http://localhost:3000 KC=http://localhost:8080 WEBURL_CONFIGURED=1 node harness-recursos-nativos.mjs.txt   (ng serve --configuration development; environment.development.ts tem webUrl='http://localhost:4200')
+//   BASE=http://localhost:4302 API=https://api.example.com KC=https://auth.example.com WEBURL_CONFIGURED=0 node harness-recursos-nativos.mjs.txt   (ng serve --configuration production; environment.ts tem webUrl='')
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const base = process.env.BASE ?? 'http://localhost:4301';
+const apiOrigin = process.env.API ?? 'http://localhost:3000';
+const kcOrigin = process.env.KC ?? 'http://localhost:8080';
+const webUrlConfigured = process.env.WEBURL_CONFIGURED === '1';
+const out = process.env.OUT ?? 'flow';
+const b = await chromium.launch();
+
+const rulesDto = {
+  peladaId: 'p1',
+  playersPerTeam: 6,
+  teamCount: 2,
+  modality: 'campo',
+  goalkeeperMode: 'ROTATING',
+  fixedListOnly: false,
+  allowPlayerSelfEdit: false,
+  drawWeights: {},
+  extra: {},
+};
+
+async function context({ native }) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  if (native) {
+    // Simula o app empacotado: Capacitor.getPlatform() só não é 'web' com
+    // androidBridge/webkit.messageHandlers.bridge presentes (ver @capacitor/core).
+    await ctx.addInitScript(() => {
+      window.androidBridge = {};
+    });
+  }
+  await ctx.route(`${kcOrigin}/**`, (route) => {
+    const u = route.request().url();
+    const iss = `${kcOrigin}/realms/pelada`;
+    if (u.includes('.well-known/openid-configuration')) {
+      return route.fulfill({ json: { issuer: iss, authorization_endpoint: `${iss}/protocol/openid-connect/auth`, token_endpoint: `${iss}/protocol/openid-connect/token`, jwks_uri: `${iss}/protocol/openid-connect/certs`, end_session_endpoint: `${iss}/protocol/openid-connect/logout` } });
+    }
+    if (u.includes('/certs')) return route.fulfill({ json: { keys: [] } });
+    return route.fulfill({ json: {} });
+  });
+  await ctx.route(`${apiOrigin}/**`, (r) => {
+    const u = new URL(r.request().url());
+    if (u.pathname === '/me') return r.fulfill({ json: { id: 'u1', email: 'rev@x.y', phone: '62900000001', name: 'Revisor Lojas', photoUrl: null } });
+    if (u.pathname === '/me/peladas') return r.fulfill({ json: [{ id: 'p1', name: 'Pelada de Demonstração', photoUrl: null, defaultWeekday: 4, defaultLocation: 'Quadra Central', role: 'ORGANIZADOR' }] });
+    if (u.pathname === '/peladas/p1/membership') return r.fulfill({ json: { peladaId: 'p1', role: 'ORGANIZADOR', isOwner: true } });
+    if (u.pathname === '/peladas/p1/rules') return r.fulfill({ json: rulesDto });
+    if (u.pathname === '/peladas/p1/players') return r.fulfill({ json: { peladaId: 'p1', players: [] } });
+    if (u.pathname === '/peladas/p1/guests') return r.fulfill({ json: { peladaId: 'p1', players: [] } });
+    if (u.pathname === '/peladas/p1/invites' && r.request().method() === 'POST') {
+      return r.fulfill({ json: { token: 'tok-1', peladaId: 'p1', expiresAt: new Date(Date.now() + 5 * 3600_000).toISOString() } });
+    }
+    return r.fulfill({ json: {} });
+  });
+  await ctx.addInitScript(() => {
+    localStorage.setItem('access_token', 'fake');
+    localStorage.setItem('expires_at', String(Date.now() + 3600_000));
+    localStorage.setItem('access_token_stored_at', String(Date.now()));
+  });
+  return ctx;
+}
+
+async function openInviteModal(page) {
+  await page.goto(`${base}/jogadores`, { waitUntil: 'networkidle' });
+  await page.getByText('Elenco vazio').waitFor({ timeout: 15000 });
+  await page.getByRole('button', { name: 'Convidar jogador (link/QR)' }).click();
+  await page.getByRole('heading', { name: 'Convidar jogador' }).waitFor();
+}
+
+if (!webUrlConfigured) {
+  // environment de produção (webUrl=''): no app nativo, publicWebOrigin() deve
+  // devolver null e a tela deve bloquear o link em vez de usar https://localhost.
+  const nativeNoUrl = await (await context({ native: true })).newPage();
+  await openInviteModal(nativeNoUrl);
+  await nativeNoUrl.getByText('Este app não está pronto para gerar convites ainda').waitFor({ timeout: 15000 });
+  await nativeNoUrl.screenshot({ path: `${out}/03-convite-nativo-sem-weburl.png` });
+  assert.ok(
+    !(await nativeNoUrl.getByText('localhost', { exact: false }).isVisible().catch(() => false)),
+    'não deveria aparecer link com localhost no app nativo sem webUrl',
+  );
+  console.log('OK — #290 (prod/webUrl vazia): app nativo bloqueia o convite em vez de usar https://localhost');
+} else {
+  // environment de desenvolvimento (webUrl='http://localhost:4200'): no navegador o
+  // link usa a origem atual; no app o link usa a URL pública configurada e mostra
+  // o botão "Compartilhar convite".
+  const web = await (await context({ native: false })).newPage();
+  await openInviteModal(web);
+  const webLink = web.locator('#invite-link');
+  await webLink.waitFor({ timeout: 15000 });
+  assert.equal(await webLink.inputValue(), `${base}/convite/tok-1`);
+  await web.screenshot({ path: `${out}/01-convite-navegador.png` });
+  assert.equal(
+    await web.getByRole('button', { name: 'Compartilhar convite' }).isVisible().catch(() => false),
+    false,
+    'navegador sem Web Share não deveria mostrar "Compartilhar convite"',
+  );
+
+  const native = await (await context({ native: true })).newPage();
+  await openInviteModal(native);
+  const nativeLink = native.locator('#invite-link');
+  await nativeLink.waitFor({ timeout: 15000 });
+  assert.equal(await nativeLink.inputValue(), 'http://localhost:4200/convite/tok-1');
+  await native.getByRole('button', { name: 'Compartilhar convite' }).waitFor();
+  await native.screenshot({ path: `${out}/02-convite-nativo.png` });
+  console.log('OK — #290 (dev/webUrl configurada): navegador usa a origem atual, app nativo usa a URL pública e mostra "Compartilhar convite"');
+}
+await b.close();
