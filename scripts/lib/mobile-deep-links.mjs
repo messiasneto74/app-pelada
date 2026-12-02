@@ -49,7 +49,7 @@ export function assertIosOpenUrlForwarding(
 /** Issue #288 — Android na API mais nova (Capacitor 9 → API 37). */
 export function assertAndroidSdkLevels(
   variablesPath = resolve(repoRoot, 'apps/pelada-mobile/android/variables.gradle'),
-  { target = 37 } = {},
+  { target = 37, appGradlePath = resolve(repoRoot, 'apps/pelada-mobile/android/app/build.gradle') } = {},
 ) {
   const vars = readFileSync(variablesPath, 'utf8');
   for (const key of ['compileSdkVersion', 'targetSdkVersion']) {
@@ -57,6 +57,11 @@ export function assertAndroidSdkLevels(
     if (!m || Number(m[1]) < target) {
       throw new Error(`variables.gradle: ${key} precisa ser ${target} ou mais (achado: ${m ? m[1] : 'nada'})`);
     }
+  }
+  // Sem isto o módulo do app não usa a variável e o target cai para o minSdk.
+  const app = readFileSync(appGradlePath, 'utf8');
+  if (!/targetSdk(Version)?\s*=?\s*rootProject\.ext\.targetSdkVersion/.test(app)) {
+    throw new Error('app/build.gradle: defaultConfig precisa de targetSdk = rootProject.ext.targetSdkVersion');
   }
   return true;
 }

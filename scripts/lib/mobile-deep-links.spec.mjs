@@ -69,4 +69,10 @@ describe('mobile-deep-links', () => {
     expect(() => assertAndroidSdkLevels(tmpFile('v.gradle', 'compileSdkVersion = 37\ntargetSdkVersion = 35'))).toThrow(/targetSdkVersion.*35/);
     expect(() => assertAndroidSdkLevels(tmpFile('v.gradle', 'targetSdkVersion = 37'))).toThrow(/compileSdkVersion.*nada/);
   });
+
+  it('rejeita app/build.gradle que não aplica o targetSdk (cairia para o minSdk)', () => {
+    const vars = tmpFile('v.gradle', 'compileSdkVersion = 37\ntargetSdkVersion = 37');
+    const app = tmpFile('build.gradle', 'defaultConfig {\n  minSdk = rootProject.ext.minSdkVersion\n}');
+    expect(() => assertAndroidSdkLevels(vars, { appGradlePath: app })).toThrow(/targetSdk = rootProject/);
+  });
 });
