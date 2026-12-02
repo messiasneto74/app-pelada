@@ -34,6 +34,8 @@ import {
   tryCopyShareText,
   triggerBlobDownload,
 } from './sorteio-share.logic';
+import { nativeDevice } from '../../core/native/native-device';
+import { hapticSuccess, hapticTap, shareImage } from '../../core/native/native-share.logic';
 import {
   mapDrawToSorteioTeams,
   type SorteioTeamView,
@@ -268,15 +270,18 @@ type TeamListState = { sortOrder: number; players: RosterPlayer[] };
               >
                 Copiar texto
               </button>
-              <button
-                type="button"
-                peladaButton
-                variant="secondary"
-                [peladaButtonBlock]="true"
-                (click)="downloadShareImage()"
-              >
-                Salvar imagem
-              </button>
+              <!-- No app nativo a WebView não baixa arquivo: a imagem sai pelo menu de compartilhar (que também tem "Salvar"). -->
+              @if (!nativeApp) {
+                <button
+                  type="button"
+                  peladaButton
+                  variant="secondary"
+                  [peladaButtonBlock]="true"
+                  (click)="downloadShareImage()"
+                >
+                  Salvar imagem
+                </button>
+              }
               @if (nativeShareFiles()) {
                 <button
                   type="button"
@@ -494,6 +499,8 @@ export class SorteioPartidaComponent implements OnInit {
   readonly shareModalOpen = signal(false);
   readonly nativeShareFiles = signal(false);
   readonly shareImageBusy = signal(false);
+  /** App empacotado (Capacitor): compartilhar usa o menu nativo do sistema. */
+  readonly nativeApp = nativeDevice.isNative();
 
   readonly sharePreviewText = computed(() => {
     const d = this.draw();
@@ -635,6 +642,7 @@ export class SorteioPartidaComponent implements OnInit {
         this.syncTeamsFromDraw(d);
         this.drawLoading.set(false);
         this.drawError.set(null);
+        hapticTap();
       },
       error: (err: HttpErrorResponse) => {
         this.drawLoading.set(false);
@@ -669,6 +677,7 @@ export class SorteioPartidaComponent implements OnInit {
         this.draw.set(d);
         this.syncTeamsFromDraw(d);
         this.drawLoading.set(false);
+        hapticSuccess();
       },
       error: (err: HttpErrorResponse) => {
         const msg = postDrawErrorMessage(err);
@@ -681,6 +690,7 @@ export class SorteioPartidaComponent implements OnInit {
                   this.syncTeamsFromDraw(d);
                   this.drawLoading.set(false);
                   this.drawError.set(null);
+                  hapticSuccess();
                 },
                 error: (e2: HttpErrorResponse) => {
                   this.drawLoading.set(false);
@@ -775,7 +785,7 @@ export class SorteioPartidaComponent implements OnInit {
       return;
     }
     this.shareHint.set(null);
-    this.nativeShareFiles.set(canNativeShareFiles());
+    this.nativeShareFiles.set(this.nativeApp || canNativeShareFiles());
     this.shareModalOpen.set(true);
   }
 
@@ -825,24 +835,30 @@ export class SorteioPartidaComponent implements OnInit {
   async nativeShareDraw(): Promise<void> {
     const d = this.draw();
     const map = this.rosterById();
-    if (!d || map.size === 0 || !navigator.share) {
+    if (!d || map.size === 0 || this.shareImageBusy()) {
       return;
     }
     const text = this.sharePreviewText();
+    this.shareImageBusy.set(true);
     try {
       const blob = await buildDrawShareImageBlob(d, map, {
         hideRatings: this.hideRatingsForShare() || !this.showRating(),
       });
-      const file = new File([blob], 'times-sorteados.png', { type: 'image/png' });
-      const payload: ShareData = { title: 'Times sorteados', text, files: [file] };
-      if (navigator.canShare?.(payload)) {
-        await navigator.share(payload);
+      const outcome = await shareImage({
+        title: 'Times sorteados',
+        text,
+        blob,
+        fileName: 'times-sorteados.png',
+      });
+      if (outcome === 'shared') {
         this.closeShareModal();
       } else {
-        await navigator.share({ title: 'Times sorteados', text });
+        this.shareHint.set('Compartilhamento cancelado ou indisponível.');
       }
     } catch {
-      this.shareHint.set('Compartilhamento cancelado ou indisponível.');
+      this.shareHint.set('Não foi possível gerar a imagem.');
+    } finally {
+      this.shareImageBusy.set(false);
     }
   }
 }

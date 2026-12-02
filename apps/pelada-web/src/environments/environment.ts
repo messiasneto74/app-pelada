@@ -1,6 +1,8 @@
 export const environment = {
   production: true,
   apiUrl: 'https://api.example.com',
+  /** URL pública do web app (links de convite gerados dentro do app nativo) — PELADA_WEB_URL no build. */
+  webUrl: '',
   keycloak: {
     url: 'https://auth.example.com',
     realm: 'pelada',

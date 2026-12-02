@@ -4,6 +4,9 @@
 
 export function resolveStagingWebEnvFromProcess(env = process.env) {
   const apiUrl = (env.STAGING_PELADA_API_URL ?? env.PELADA_API_URL ?? '').replace(/\/$/, '');
+  // URL pública do web app: o app nativo usa para montar links de convite
+  // (dentro do app a origem é https://localhost). Opcional.
+  const webUrl = (env.STAGING_PELADA_WEB_URL ?? env.PELADA_WEB_URL ?? '').trim().replace(/\/$/, '');
   const keycloakUrl = (env.STAGING_KEYCLOAK_URL ?? env.KEYCLOAK_URL ?? '').replace(/\/$/, '');
   const realm = env.KEYCLOAK_REALM ?? 'pelada';
   const clientId = env.KEYCLOAK_CLIENT_ID ?? 'pelada-web';
@@ -25,7 +28,7 @@ export function resolveStagingWebEnvFromProcess(env = process.env) {
   };
   // Issue #283 — "Entrar com Apple" só com o provedor `apple` configurado no Keycloak.
   const loginProviders = { apple: ['1', 'true', 'sim'].includes((env.PELADA_LOGIN_APPLE ?? '').trim().toLowerCase()) };
-  return { apiUrl, keycloakUrl, realm, clientId, apoio, loginProviders, production: true };
+  return { apiUrl, webUrl, keycloakUrl, realm, clientId, apoio, loginProviders, production: true };
 }
 
 export function buildStagingWebEnvironmentSource(opts) {
@@ -39,6 +42,7 @@ export function buildStagingWebEnvironmentSource(opts) {
 export const environment = {
   production: ${Boolean(opts.production)},
   apiUrl: '${apiUrl}',
+  webUrl: '${esc(opts.webUrl)}',
   keycloak: {
     url: '${keycloakUrl}',
     realm: '${realm}',

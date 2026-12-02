@@ -8,6 +8,7 @@ import { PeladaRulesApiService } from '../../core/pelada/pelada-rules-api.servic
 import { PeladaRulesService } from '../../core/pelada/pelada-rules.service';
 import { scoringModeFromFlags } from '../../core/pelada/pelada-rules.model';
 import { PeladaRosterService } from '../../core/roster/pelada-roster.service';
+import { canShare, publicWebOrigin, shareLink } from '../../core/native/native-share.logic';
 import {
   normalizeCreatePlayerName,
   rosterCreateErrorMessage,
@@ -276,10 +277,21 @@ import { ScreenHeaderComponent } from '../../ui/screen-header.component';
               @if (inviteCopied()) {
                 <p class="pelada-text-ok" role="status">Link copiado!</p>
               }
+              @if (canShareInvite) {
+                <button
+                  type="button"
+                  peladaButton
+                  variant="lime"
+                  [peladaButtonBlock]="true"
+                  (click)="shareInviteLink()"
+                >
+                  Compartilhar convite
+                </button>
+              }
               <button
                 type="button"
                 peladaButton
-                variant="lime"
+                [variant]="canShareInvite ? 'secondary' : 'lime'"
                 [peladaButtonBlock]="true"
                 (click)="copyInviteLink()"
               >
@@ -473,6 +485,8 @@ export class JogadoresListaComponent implements OnInit {
   readonly inviteLink = signal<string | null>(null);
   readonly inviteError = signal('');
   readonly inviteCopied = signal(false);
+  /** App nativo ou navegador com Web Share: mostra "Compartilhar convite". */
+  readonly canShareInvite = canShare();
   /** Issue #179b — mesmo convite (token) também reenviado por e-mail. */
   readonly inviteEmail = signal('');
   readonly sendingEmailInvite = signal(false);
@@ -662,7 +676,8 @@ export class JogadoresListaComponent implements OnInit {
       .createInvite(pelada.id)
       .then((created) => {
         this.inviteToken.set(created.token);
-        this.inviteLink.set(`${window.location.origin}/convite/${created.token}`);
+        // No app nativo a origem é https://localhost: o link usa a URL pública do web.
+        this.inviteLink.set(`${publicWebOrigin()}/convite/${created.token}`);
         this.inviteLoading.set(false);
       })
       .catch(() => {
@@ -704,6 +719,22 @@ export class JogadoresListaComponent implements OnInit {
         this.sendingEmailInvite.set(false);
         this.emailSendMessage.set('Não foi possível enviar o convite. Tente de novo.');
       });
+  }
+
+  /** Menu de compartilhar do sistema (WhatsApp, Telegram…) com o link do convite. */
+  async shareInviteLink(): Promise<void> {
+    const link = this.inviteLink();
+    if (!link) {
+      return;
+    }
+    const peladaName = this.peladaContext.getActivePelada()?.name;
+    await shareLink({
+      title: 'Convite VamoPlay',
+      text: peladaName
+        ? `Bora jogar na ${peladaName}? Entra pelo convite do VamoPlay:`
+        : 'Bora jogar? Entra pelo convite do VamoPlay:',
+      url: link,
+    });
   }
 
   copyInviteLink(): void {
