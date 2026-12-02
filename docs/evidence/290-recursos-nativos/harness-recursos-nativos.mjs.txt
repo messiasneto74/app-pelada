@@ -48,10 +48,64 @@ async function context({ native }) {
     if (u.pathname === '/me/peladas') return r.fulfill({ json: [{ id: 'p1', name: 'Pelada de Demonstração', photoUrl: null, defaultWeekday: 4, defaultLocation: 'Quadra Central', role: 'ORGANIZADOR' }] });
     if (u.pathname === '/peladas/p1/membership') return r.fulfill({ json: { peladaId: 'p1', role: 'ORGANIZADOR', isOwner: true } });
     if (u.pathname === '/peladas/p1/rules') return r.fulfill({ json: rulesDto });
-    if (u.pathname === '/peladas/p1/players') return r.fulfill({ json: { peladaId: 'p1', players: [] } });
+    if (u.pathname === '/peladas/p1/players') {
+      return r.fulfill({
+        json: {
+          peladaId: 'p1',
+          players: [
+            { id: 'p1a', displayName: 'Ana Silva', isGoalkeeper: false, position: 'Meio', rating: 8, tags: [], isFixedList: false },
+            { id: 'p1b', displayName: 'Bruno Ferreira', isGoalkeeper: false, position: 'Ataque', rating: 6, tags: [], isFixedList: false },
+          ],
+        },
+      });
+    }
     if (u.pathname === '/peladas/p1/guests') return r.fulfill({ json: { peladaId: 'p1', players: [] } });
     if (u.pathname === '/peladas/p1/invites' && r.request().method() === 'POST') {
       return r.fulfill({ json: { token: 'tok-1', peladaId: 'p1', expiresAt: new Date(Date.now() + 5 * 3600_000).toISOString() } });
+    }
+    if (u.pathname === '/peladas/p1/dashboard') {
+      return r.fulfill({
+        json: {
+          peladaId: 'p1',
+          nextMatch: {
+            id: 'm1',
+            scheduledAt: new Date(Date.now() + 3600_000).toISOString(),
+            location: 'Quadra Central',
+            modality: 'campo',
+            confirmedCount: 2,
+            capacity: 10,
+            confirmedPlayers: [
+              { id: 'p1a', displayName: 'Ana Silva' },
+              { id: 'p1b', displayName: 'Bruno Ferreira' },
+            ],
+          },
+          rosterPlayerCount: 2,
+          cashMonth: null,
+        },
+      });
+    }
+    if (u.pathname === '/peladas/p1/matches/m1/attendance') {
+      return r.fulfill({ json: { matchId: 'm1', listClosed: true, players: [] } });
+    }
+    if (u.pathname === '/peladas/p1/matches/m1/draw') {
+      return r.fulfill({
+        json: {
+          drawId: 'd1',
+          matchId: 'm1',
+          balanceScore: 82,
+          seed: '1',
+          metrics: {
+            balanceScore: 82,
+            teamAverages: [7, 7],
+            maxAverageDiff: 0,
+            summaryText: 'Times bem equilibrados.',
+          },
+          teams: [
+            { id: 'ta', name: 'Time A', sortOrder: 0, playerIds: ['p1a'], players: [{ playerId: 'p1a', sortOrder: 0 }] },
+            { id: 'tb', name: 'Time B', sortOrder: 1, playerIds: ['p1b'], players: [{ playerId: 'p1b', sortOrder: 0 }] },
+          ],
+        },
+      });
     }
     return r.fulfill({ json: {} });
   });
@@ -65,7 +119,7 @@ async function context({ native }) {
 
 async function openInviteModal(page) {
   await page.goto(`${base}/jogadores`, { waitUntil: 'networkidle' });
-  await page.getByText('Elenco vazio').waitFor({ timeout: 15000 });
+  await page.getByRole('button', { name: 'Convidar jogador (link/QR)' }).waitFor({ timeout: 15000 });
   await page.getByRole('button', { name: 'Convidar jogador (link/QR)' }).click();
   await page.getByRole('heading', { name: 'Convidar jogador' }).waitFor();
 }
@@ -105,6 +159,39 @@ if (!webUrlConfigured) {
   assert.equal(await nativeLink.inputValue(), 'http://localhost:4200/convite/tok-1');
   await native.getByRole('button', { name: 'Compartilhar convite' }).waitFor();
   await native.screenshot({ path: `${out}/02-convite-nativo.png` });
-  console.log('OK — #290 (dev/webUrl configurada): navegador usa a origem atual, app nativo usa a URL pública e mostra "Compartilhar convite"');
+
+  // Modal de compartilhar do sorteio: no navegador (sem Web Share) mostra
+  // "Salvar imagem" e não mostra "Compartilhar…"; no app nativo é o oposto
+  // (a WebView não baixa Blob, então "Salvar imagem" some e "Compartilhar…"
+  // sempre aparece, usando o menu nativo do sistema).
+  const webSorteio = await (await context({ native: false })).newPage();
+  await webSorteio.goto(`${base}/partida/sorteio`, { waitUntil: 'networkidle' });
+  await webSorteio.getByRole('button', { name: 'Compartilhar' }).click();
+  await webSorteio.getByText('Prévia do texto').waitFor({ timeout: 15000 });
+  await webSorteio.screenshot({ path: `${out}/04-sorteio-compartilhar-navegador.png` });
+  assert.equal(
+    await webSorteio.getByRole('button', { name: 'Salvar imagem' }).isVisible().catch(() => false),
+    true,
+    'navegador deveria mostrar "Salvar imagem"',
+  );
+  assert.equal(
+    await webSorteio.getByRole('button', { name: 'Compartilhar…' }).isVisible().catch(() => false),
+    false,
+    'navegador sem Web Share não deveria mostrar "Compartilhar…"',
+  );
+
+  const nativeSorteio = await (await context({ native: true })).newPage();
+  await nativeSorteio.goto(`${base}/partida/sorteio`, { waitUntil: 'networkidle' });
+  await nativeSorteio.getByRole('button', { name: 'Compartilhar' }).click();
+  await nativeSorteio.getByText('Prévia do texto').waitFor({ timeout: 15000 });
+  await nativeSorteio.getByRole('button', { name: 'Compartilhar…' }).waitFor();
+  await nativeSorteio.screenshot({ path: `${out}/05-sorteio-compartilhar-nativo.png` });
+  assert.equal(
+    await nativeSorteio.getByRole('button', { name: 'Salvar imagem' }).isVisible().catch(() => false),
+    false,
+    'app nativo não deveria mostrar "Salvar imagem" (WebView não baixa Blob)',
+  );
+
+  console.log('OK — #290 (dev/webUrl configurada): convite (navegador x app) e modal de compartilhar do sorteio (navegador "Salvar imagem" x app "Compartilhar…")');
 }
 await b.close();
