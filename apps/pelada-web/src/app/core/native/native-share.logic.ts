@@ -24,11 +24,15 @@ export function canShare(): boolean {
  * Origem pública do web app para montar links que outras pessoas vão abrir
  * (convite). No app nativo `window.location.origin` é `https://localhost`,
  * que não abre no celular de quem recebe; usa a URL pública do build.
+ *
+ * Sem `webUrl` configurada (ex.: `npm run build:mobile` sem o overlay de
+ * staging), devolve `null` em vez de cair em `https://localhost` — gerar um
+ * link assim é pior do que não gerar nenhum.
  */
-export function publicWebOrigin(): string {
+export function publicWebOrigin(): string | null {
   const configured = (environment.webUrl ?? '').replace(/\/$/, '');
-  if (nativeDevice.isNative() && configured) {
-    return configured;
+  if (nativeDevice.isNative()) {
+    return configured || null;
   }
   return window.location.origin;
 }

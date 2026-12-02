@@ -675,9 +675,18 @@ export class JogadoresListaComponent implements OnInit {
     this.peladaApi
       .createInvite(pelada.id)
       .then((created) => {
+        // No app nativo a origem é https://localhost: o link usa a URL pública do
+        // web. Sem ela configurada no build, não gera um link que não abre.
+        const origin = publicWebOrigin();
+        if (origin === null) {
+          this.inviteError.set(
+            'Este app não está pronto para gerar convites ainda. Peça para o organizador atualizar o app ou use o site.',
+          );
+          this.inviteLoading.set(false);
+          return;
+        }
         this.inviteToken.set(created.token);
-        // No app nativo a origem é https://localhost: o link usa a URL pública do web.
-        this.inviteLink.set(`${publicWebOrigin()}/convite/${created.token}`);
+        this.inviteLink.set(`${origin}/convite/${created.token}`);
         this.inviteLoading.set(false);
       })
       .catch(() => {

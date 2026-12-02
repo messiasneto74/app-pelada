@@ -31,9 +31,9 @@ describe('native-share.logic (recursos nativos do app)', () => {
       expect(publicWebOrigin()).toBe('https://app.vamoplay.test');
     });
 
-    it('sem URL pública configurada, cai na origem atual', () => {
+    it('sem URL pública configurada, devolve null em vez de https://localhost', () => {
       (environment as { webUrl: string }).webUrl = '';
-      expect(publicWebOrigin()).toBe(window.location.origin);
+      expect(publicWebOrigin()).toBeNull();
     });
 
     it('shareLink abre o menu nativo com título, texto e link', async () => {

@@ -314,6 +314,26 @@ describe('JogadoresListaComponent', () => {
       }
     });
 
+    it('no app nativo sem URL pública configurada, mostra erro em vez de link https://localhost', async () => {
+      const env = environment as { webUrl: string };
+      const originalWebUrl = env.webUrl;
+      env.webUrl = '';
+      spyOn(nativeDevice, 'isNative').and.returnValue(true);
+      try {
+        const nativeFixture = TestBed.createComponent(JogadoresListaComponent);
+        nativeFixture.detectChanges();
+        nativeFixture.componentInstance.openInviteModal();
+        await nativeFixture.whenStable();
+        nativeFixture.detectChanges();
+
+        expect(nativeFixture.componentInstance.inviteLink()).toBeNull();
+        expect(nativeFixture.componentInstance.inviteError()).toContain('app');
+        expect(nativeFixture.nativeElement.textContent).not.toContain('localhost');
+      } finally {
+        env.webUrl = originalWebUrl;
+      }
+    });
+
     it('fecha o modal de convite', async () => {
       fixture.componentInstance.openInviteModal();
       await fixture.whenStable();
