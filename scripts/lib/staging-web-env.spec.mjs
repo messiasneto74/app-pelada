@@ -16,6 +16,23 @@ describe('staging-web-env', () => {
     expect(opts.keycloakUrl).toBe('https://auth.staging.test');
   });
 
+  it('leva a URL pública do web (links de convite no app nativo)', () => {
+    const base = { STAGING_PELADA_API_URL: 'https://api.t', STAGING_KEYCLOAK_URL: 'https://auth.t' };
+    const staging = resolveStagingWebEnvFromProcess({
+      ...base,
+      STAGING_PELADA_WEB_URL: 'https://app.staging.test/',
+      PELADA_WEB_URL: 'https://outro.test',
+    });
+    expect(staging.webUrl).toBe('https://app.staging.test');
+    expect(buildStagingWebEnvironmentSource(staging)).toContain("webUrl: 'https://app.staging.test'");
+    expect(resolveStagingWebEnvFromProcess({ ...base, PELADA_WEB_URL: 'https://app.t' }).webUrl).toBe(
+      'https://app.t',
+    );
+    const none = resolveStagingWebEnvFromProcess(base);
+    expect(none.webUrl).toBe('');
+    expect(buildStagingWebEnvironmentSource(none)).toContain("webUrl: ''");
+  });
+
   it('falha quando URLs ausentes', () => {
     expect(() => resolveStagingWebEnvFromProcess({})).toThrow(/obrigatórias/);
   });

@@ -13,6 +13,8 @@ import { PeladaRulesService } from '../../core/pelada/pelada-rules.service';
 import { PeladaRosterService } from '../../core/roster/pelada-roster.service';
 import type { RosterPlayer } from '../../core/roster/roster-player.model';
 import { JogadoresListaComponent } from './jogadores-lista.component';
+import { environment } from '../../../environments/environment';
+import { nativeDevice } from '../../core/native/native-device';
 
 const mockPlayers: RosterPlayer[] = [
   {
@@ -277,6 +279,59 @@ describe('JogadoresListaComponent', () => {
         '#invite-link',
       ) as HTMLInputElement;
       expect(linkInput.value).toContain('/convite/tok-1');
+    });
+
+    it('no app nativo: link com a URL pública e botão "Compartilhar convite" abre o menu do sistema', async () => {
+      const env = environment as { webUrl: string };
+      const originalWebUrl = env.webUrl;
+      env.webUrl = 'https://app.vamoplay.test';
+      spyOn(nativeDevice, 'isNative').and.returnValue(true);
+      const share = spyOn(nativeDevice, 'share').and.resolveTo();
+      try {
+        const nativeFixture = TestBed.createComponent(JogadoresListaComponent);
+        nativeFixture.detectChanges();
+        nativeFixture.componentInstance.openInviteModal();
+        await nativeFixture.whenStable();
+        nativeFixture.detectChanges();
+
+        expect(nativeFixture.componentInstance.inviteLink()).toBe(
+          'https://app.vamoplay.test/convite/tok-1',
+        );
+        const shareBtn = Array.from(
+          nativeFixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+        ).find((b) => b.textContent?.includes('Compartilhar convite'));
+        expect(shareBtn).toBeDefined();
+
+        await nativeFixture.componentInstance.shareInviteLink();
+        expect(share).toHaveBeenCalledWith(
+          jasmine.objectContaining({
+            url: 'https://app.vamoplay.test/convite/tok-1',
+            title: 'Convite VamoPlay',
+          }),
+        );
+      } finally {
+        env.webUrl = originalWebUrl;
+      }
+    });
+
+    it('no app nativo sem URL pública configurada, mostra erro em vez de link https://localhost', async () => {
+      const env = environment as { webUrl: string };
+      const originalWebUrl = env.webUrl;
+      env.webUrl = '';
+      spyOn(nativeDevice, 'isNative').and.returnValue(true);
+      try {
+        const nativeFixture = TestBed.createComponent(JogadoresListaComponent);
+        nativeFixture.detectChanges();
+        nativeFixture.componentInstance.openInviteModal();
+        await nativeFixture.whenStable();
+        nativeFixture.detectChanges();
+
+        expect(nativeFixture.componentInstance.inviteLink()).toBeNull();
+        expect(nativeFixture.componentInstance.inviteError()).toContain('app');
+        expect(nativeFixture.nativeElement.textContent).not.toContain('localhost');
+      } finally {
+        env.webUrl = originalWebUrl;
+      }
     });
 
     it('fecha o modal de convite', async () => {

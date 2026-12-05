@@ -15,6 +15,7 @@ import type { MatchDrawDetailDto } from '../../core/match/match-draw-api.model';
 import { PeladaMatchAttendanceService } from '../../core/match/pelada-match-attendance.service';
 import { SorteioPartidaComponent } from './sorteio-partida.component';
 import { of } from 'rxjs';
+import { nativeDevice } from '../../core/native/native-device';
 
 const roster: RosterPlayer[] = [
   {
@@ -236,6 +237,32 @@ describe('SorteioPartidaComponent §3.5', () => {
     const textarea = fixture.nativeElement.querySelector('#share-preview-text') as HTMLTextAreaElement;
     expect(textarea.value).toContain('Ana');
     expect(textarea.value).not.toMatch(/\b8\b/);
+  });
+
+  it('no app nativo: sem "Salvar imagem", e "Compartilhar…" manda a imagem pelo menu do sistema', async () => {
+    spyOn(nativeDevice, 'isNative').and.returnValue(true);
+    const write = spyOn(nativeDevice, 'writeCacheFile').and.resolveTo('file:///cache/times.png');
+    const share = spyOn(nativeDevice, 'share').and.resolveTo();
+    const f2 = TestBed.createComponent(SorteioPartidaComponent);
+    try {
+      f2.detectChanges();
+      f2.componentInstance.openShareModal();
+      f2.detectChanges();
+      const labels = Array.from(
+        f2.nativeElement.querySelectorAll('.share-modal button') as NodeListOf<HTMLButtonElement>,
+      ).map((b) => b.textContent?.trim());
+      expect(labels).not.toContain('Salvar imagem');
+      expect(labels).toContain('Compartilhar…');
+
+      await f2.componentInstance.nativeShareDraw();
+      expect(write).toHaveBeenCalledWith('times-sorteados.png', jasmine.any(String));
+      expect(share).toHaveBeenCalledWith(
+        jasmine.objectContaining({ files: ['file:///cache/times.png'], title: 'Times sorteados' }),
+      );
+      expect(f2.componentInstance.shareModalOpen()).toBeFalse();
+    } finally {
+      f2.destroy();
+    }
   });
 
   it('abre modal de compartilhar com texto sem notas (§3.5-SHARE)', () => {
