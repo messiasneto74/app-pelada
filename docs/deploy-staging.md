@@ -18,7 +18,7 @@ Arquitetura base: [deploy-opcao-a.md](deploy-opcao-a.md).
 | `STAGING_KEYCLOAK_URL` / `KEYCLOAK_URL` | Smoke, build web |
 | `KEYCLOAK_ISSUER` | API (validação JWT) + smoke |
 | `KEYCLOAK_JWKS_URI` | API dentro do Docker (URL interna ou pública — ver F0-7) |
-| `CORS_ORIGIN` | API — origem exata do Angular (`https://app…`) |
+| `CORS_ORIGIN` | API — origem exata do Angular (`https://app…`) + origens do app nativo: `https://localhost` (Android) e `capacitor://localhost` (iOS), separadas por vírgula |
 | `PUBLIC_UPLOAD_BASE_URL` | API no Compose — URL pública das fotos (`https://api…/uploads`; repassada em `docker-compose.yml`) |
 | `KEYCLOAK_PUBLIC_HOSTNAME`, `KC_PROXY_HEADERS` | Container Keycloak — hostname público e headers `X-Forwarded-*` atrás do TLS |
 | `DATABASE_URL`, `POSTGRES_*`, `KEYCLOAK_ADMIN_*` | Compose no servidor |
